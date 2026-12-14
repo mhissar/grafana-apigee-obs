@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Builds every dynamic value used by the OTLP JSON payload, natively.
+  - escapeJSON(): a value that goes between double quotes in the JSON payload is escaped first, so a hostile
+    request path cannot break the JSON.
+  - Times: OTLP wants nanoseconds, Apigee gives milliseconds, so "000000" (x 1,000,000) is appended.
+      start = client.received.start.timestamp : when Apigee received the request
+      end   = system.timestamp                : now, just before the response is returned to the client
+  - Status: 0 = unset (OK). AM-Set-OTel-Status-Error changes it to 2 (error) for HTTP 5xx.
+  To add a span attribute: add an AssignVariable here and one line in AM-Build-OTel-Payload.
+-->
+<AssignMessage continueOnError="true" enabled="true" name="AM-Set-OTel-Attributes">
+  <DisplayName>AM-Set-OTel-Attributes</DisplayName>
+  <!-- Span: low cardinality name "GET /example/v1/contents" (HTTP semantic conventions: method + route, not the full path) -->
+  <AssignVariable><Name>otel.span.name</Name><Template>{escapeJSON(request.verb)} {escapeJSON(proxy.basepath)}</Template></AssignVariable>
+  <AssignVariable><Name>otel.span.start.ns</Name><Template>{client.received.start.timestamp}000000</Template></AssignVariable>
+  <AssignVariable><Name>otel.span.end.ns</Name><Template>{system.timestamp}000000</Template></AssignVariable>
+  <AssignVariable><Name>otel.span.status.code</Name><Value>0</Value></AssignVariable>
+  <!-- Span attributes -->
+  <AssignVariable><Name>otel.attr.method</Name><Template>{escapeJSON(request.verb)}</Template></AssignVariable>
+  <AssignVariable><Name>otel.attr.route</Name><Template>{escapeJSON(proxy.basepath)}</Template></AssignVariable>
+  <AssignVariable><Name>otel.attr.path</Name><Template>{escapeJSON(request.path)}</Template></AssignVariable>
+  <AssignVariable><Name>otel.attr.proxy</Name><Template>{escapeJSON(apiproxy.name)}</Template></AssignVariable>
+  <AssignVariable><Name>otel.attr.revision</Name><Template>{escapeJSON(apiproxy.revision)}</Template></AssignVariable>
+  <AssignVariable><Name>otel.attr.messageid</Name><Template>{escapeJSON(messageid)}</Template></AssignVariable>
+  <AssignVariable><Name>otel.attr.source</Name><Template>{escapeJSON(flow.traceparent.source)}</Template></AssignVariable>
+  <!-- Resource attributes (who produced the span), from the environment PropertySet "otel-config" -->
+  <AssignVariable><Name>otel.resource.service.name</Name><Template>{escapeJSON(propertyset.otel-config.service.name)}</Template></AssignVariable>
+  <AssignVariable><Name>otel.resource.service.namespace</Name><Template>{escapeJSON(propertyset.otel-config.service.namespace)}</Template></AssignVariable>
+  <AssignVariable><Name>otel.resource.environment</Name><Template>{escapeJSON(propertyset.otel-config.deployment.environment)}</Template></AssignVariable>
+  <AssignVariable><Name>otel.resource.apigee.org</Name><Template>{escapeJSON(organization.name)}</Template></AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

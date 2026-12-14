@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Case flow.traceparent.source = "client-propagated": the client owns the parent-id, so Apigee needs its own
+  span id, a child of the caller span. A 64-bit span id is 16 hex characters. They are taken from a random UUID
+  ("xxxxxxxx-xxxx-Mxxx-Nxxx-xxxxxxxxxxxx"), skipping the dashes and the two positions that are not random in a
+  version 4 UUID (M at index 14 = version, N at index 19 = variant):
+     index  0-8   -> 8 hex characters
+     index  9-13  -> 4 hex characters
+     index 24-28  -> 4 hex characters
+  The uuid is created in a first variable, the substrings read it in the next ones.
+-->
+<AssignMessage continueOnError="true" enabled="true" name="AM-Set-OTel-SpanId-Propagated">
+  <DisplayName>AM-Set-OTel-SpanId-Propagated</DisplayName>
+  <AssignVariable>
+    <Name>otel.uuid</Name>
+    <Template>{createUuid()}</Template>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>otel.span.id</Name>
+    <Template>{substring(otel.uuid,0,8)}{substring(otel.uuid,9,13)}{substring(otel.uuid,24,28)}</Template>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>otel.span.parent.id</Name>
+    <Template>{otel.in.parent.id}</Template>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

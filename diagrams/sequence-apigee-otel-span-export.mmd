@@ -25,7 +25,7 @@ sequenceDiagram
     rect rgb(254, 247, 224)
     Note over A,O: 3 - TargetEndpoint PreFlow (response), one FlowCallout, one call to the collector
     A->>S2: FlowCallout ld-shared-OTel-ExportSpan
-    Note over S2: JS-Prepare-OTel-Span (spanId, sampling, exclusions, escaping) then SC-Export-OTel-Span-Ok (below 500) or SC-Export-OTel-Span-Error (500 and above), TargetServer, timeout 500 ms
+    Note over S2: EV-Extract-TraceParent, JS-Decide-OTel-Sampling (only script), AM-Set-OTel-SpanId, Attributes, Status-Error, Build-Payload, then SC-Export-OTel-Span via TargetServer, timeout 500 ms
     S2->>O: POST /v1/traces (OTLP/HTTP JSON, 1 span)
     O-->>S2: any HTTP status accepted (200 expected), no fault
     S2-->>A: flow continues

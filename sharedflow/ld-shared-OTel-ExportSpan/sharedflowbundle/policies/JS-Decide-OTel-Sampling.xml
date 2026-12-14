@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- JavaScript is used only for the decision "export this span or not" (validation, path exclusion, sampling). -->
+<Javascript continueOnError="true" enabled="true" timeLimit="200" name="JS-Decide-OTel-Sampling">
+  <DisplayName>JS-Decide-OTel-Sampling</DisplayName>
+  <ResourceURL>jsc://JS-Decide-OTel-Sampling.js</ResourceURL>
+</Javascript>

@@ -21,15 +21,15 @@ s.rect(295, 352, 700, 54, "#FFFFFF", B, "traceparent 00-{traceId}-{spanId}-{flag
 s.circle(309, 352, 11, B, "3")
 # TargetEndpoint PostFlow
 s.rect(275, 440, 740, 130, "#FEF7E0", "#FDE293", "TargetEndpoint  -  PreFlow (response)  -  the single call to the collector", 12.5, True, "#B06000", 10, valign="top")
-s.rect(665, 480, 330, 76, "#E6F4EA", G, "FlowCallout  ld-shared-OTel-ExportSpan\nprepare + export, ONE call to the collector\n(ServiceCallout, timeout 500 ms)", 12, True, "#0D652D", 10, 2.2, shadow=True)
+s.rect(665, 480, 330, 76, "#E6F4EA", G, "FlowCallout  ld-shared-OTel-ExportSpan\nnative build + export, ONE call to the collector\n(ServiceCallout, timeout 500 ms)", 12, True, "#0D652D", 10, 2.2, shadow=True)
 s.rect(295, 480, 330, 76, "#FFFFFF", "#DADCE0", "Any HTTP status of the collector is accepted\ncontinueOnError=true covers transport errors\nonly (refused, timeout)", 11.5, False, GR, 10, dash=True)
 s.circle(679, 480, 11, G, "4")
 # Shared flow detail
 s.rect(275, 595, 740, 255, "#E6F4EA", G, "", 12, sw=2, dash=True)
 s.text(293, 622, "Shared flow  ld-shared-OTel-ExportSpan  (new)", 14, True, "#0D652D")
-s.rect(295, 640, 220, 70, "#FFFFFF", G, "JS-Prepare-OTel-Span\n(span ids, sampling, escaping)", 12, True, "#202124", 8)
-s.rect(535, 640, 220, 70, "#FFFFFF", G, "SC-Export-OTel-Span-Ok\n(status < 500)", 12, True, "#202124", 8)
-s.rect(775, 640, 220, 70, "#FFFFFF", G, "SC-Export-OTel-Span-Error\n(status >= 500, span status = ERROR)", 12, True, "#202124", 8)
+s.rect(295, 640, 220, 70, "#FFFFFF", G, "EV-Extract-TraceParent\nJS-Decide-OTel-Sampling (only script)", 12, True, "#202124", 8)
+s.rect(535, 640, 220, 70, "#FFFFFF", G, "AM-Set-OTel-SpanId / Attributes /\nStatus-Error / Build-Payload", 12, True, "#202124", 8)
+s.rect(775, 640, 220, 70, "#FFFFFF", G, "SC-Export-OTel-Span\n(single call, timeout 500 ms)", 12, True, "#202124", 8)
 s.rect(295, 735, 330, 90, "#FFFFFF", "#9AA0A6", "PropertySet  otel-config  (per environment)\nenabled, sample.ratio, exclude.paths,\nservice.name / namespace, deployment.environment", 11.5, False, "#202124", 8, dash=True)
 s.rect(645, 735, 350, 90, "#FFFFFF", "#9AA0A6", "TargetServer  ts-otel-collector  (per environment)\nlogexport-dev.elsapp.local : 4318, TLS\ntruststore = private CA of the collector", 11.5, False, "#202124", 8, dash=True)
 

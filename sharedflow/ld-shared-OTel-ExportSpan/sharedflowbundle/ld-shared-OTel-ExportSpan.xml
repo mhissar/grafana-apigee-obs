@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <SharedFlowBundle revision="1" name="ld-shared-OTel-ExportSpan">
   <DisplayName>ld-shared-OTel-ExportSpan</DisplayName>
-  <Description>Prepares and exports the Apigee root span to the OpenTelemetry collector (OTLP/HTTP JSON). Called once in the TargetEndpoint response flow: prepares the span and makes the single call to the collector.</Description>
+  <Description>Exports the Apigee span to the OpenTelemetry collector (OTLP/HTTP JSON). Called once in the TargetEndpoint response flow. Native policies build the content, JavaScript only decides whether to export.</Description>
   <Policies>
-    <Policy>JS-Prepare-OTel-Span</Policy>
-    <Policy>SC-Export-OTel-Span-Ok</Policy>
-    <Policy>SC-Export-OTel-Span-Error</Policy>
+    <Policy>EV-Extract-TraceParent</Policy>
+    <Policy>JS-Decide-OTel-Sampling</Policy>
+    <Policy>AM-Set-OTel-SpanId-Generated</Policy>
+    <Policy>AM-Set-OTel-SpanId-Propagated</Policy>
+    <Policy>AM-Set-OTel-Attributes</Policy>
+    <Policy>AM-Set-OTel-Status-Error</Policy>
+    <Policy>AM-Build-OTel-Payload</Policy>
+    <Policy>SC-Export-OTel-Span</Policy>
   </Policies>
   <Resources>
-    <Resource>jsc://JS-Prepare-OTel-Span.js</Resource>
+    <Resource>jsc://JS-Decide-OTel-Sampling.js</Resource>
   </Resources>
   <SharedFlows>
     <SharedFlow>default</SharedFlow>

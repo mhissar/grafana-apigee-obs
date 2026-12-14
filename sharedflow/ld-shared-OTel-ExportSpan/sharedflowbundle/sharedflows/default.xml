@@ -1,17 +1,45 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Called ONCE per request, in the TargetEndpoint response flow. Conditions use simple equalities only.
+  Native policies build the content; the only JavaScript is the export decision (JS-Decide-OTel-Sampling).
+  Everything is silent fail: continueOnError on every policy, and any HTTP status of the collector is accepted.
+-->
 <SharedFlow name="default">
-  <!-- Step 1 : PREPARE the span (pure computation, no network call). Idempotent. -->
+  <!-- 1. Parse the traceparent (kill switch: propertyset enabled=false skips the whole shared flow) -->
   <Step>
-    <Name>JS-Prepare-OTel-Span</Name>
-    <Condition>(otel.span.prepared != "true")</Condition>
+    <Name>EV-Extract-TraceParent</Name>
+    <Condition>propertyset.otel-config.enabled != "false"</Condition>
   </Step>
-  <!-- Step 2 : EXPORT. The single call to the collector. The shared flow is called once, in the TargetEndpoint response flow. -->
+  <!-- 2. Decide: valid traceparent, path not excluded, sampled? Sets otel.span.sampled -->
   <Step>
-    <Name>SC-Export-OTel-Span-Ok</Name>
-    <Condition>(otel.span.sampled = "true") and (response.status.code LesserThan 500)</Condition>
+    <Name>JS-Decide-OTel-Sampling</Name>
+    <Condition>propertyset.otel-config.enabled != "false"</Condition>
+  </Step>
+  <!-- 3. Span id: root span of an Apigee-generated trace, or new child span of the caller span -->
+  <Step>
+    <Name>AM-Set-OTel-SpanId-Generated</Name>
+    <Condition>(otel.span.sampled = "true") and (flow.traceparent.source = "apigee-generated")</Condition>
   </Step>
   <Step>
-    <Name>SC-Export-OTel-Span-Error</Name>
+    <Name>AM-Set-OTel-SpanId-Propagated</Name>
+    <Condition>(otel.span.sampled = "true") and (flow.traceparent.source != "apigee-generated")</Condition>
+  </Step>
+  <!-- 4. Attributes, then ERROR status for HTTP 5xx -->
+  <Step>
+    <Name>AM-Set-OTel-Attributes</Name>
+    <Condition>otel.span.sampled = "true"</Condition>
+  </Step>
+  <Step>
+    <Name>AM-Set-OTel-Status-Error</Name>
     <Condition>(otel.span.sampled = "true") and (response.status.code GreaterThanOrEquals 500)</Condition>
+  </Step>
+  <!-- 5. Build the OTLP JSON request, then the single call to the collector -->
+  <Step>
+    <Name>AM-Build-OTel-Payload</Name>
+    <Condition>otel.span.sampled = "true"</Condition>
+  </Step>
+  <Step>
+    <Name>SC-Export-OTel-Span</Name>
+    <Condition>otel.span.sampled = "true"</Condition>
   </Step>
 </SharedFlow>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- HTTP 5xx: the span status becomes ERROR (OTLP status code 2). A 4xx is not an error for a server span. -->
+<AssignMessage continueOnError="true" enabled="true" name="AM-Set-OTel-Status-Error">
+  <DisplayName>AM-Set-OTel-Status-Error</DisplayName>
+  <AssignVariable><Name>otel.span.status.code</Name><Value>2</Value></AssignVariable>
+  <AssignVariable><Name>otel.span.status.message</Name><Template>HTTP {response.status.code}</Template></AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

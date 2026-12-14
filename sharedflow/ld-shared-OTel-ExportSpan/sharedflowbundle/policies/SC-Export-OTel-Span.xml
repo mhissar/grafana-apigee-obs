@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  The single call to the collector. It sends the message built by AM-Build-OTel-Payload.
+  - Server: environment TargetServer "ts-otel-collector" (host, port, TLS, truststore), path suffix /v1/traces.
+  - Timeout 500 ms: this call is on the consumer path, so its duration is bounded.
+  - Any HTTP status returned by the collector (2xx, 4xx, 5xx) is a normal answer, never a fault.
+  - continueOnError="true" only covers transport errors (connection refused, timeout).
+-->
+<ServiceCallout continueOnError="true" enabled="true" name="SC-Export-OTel-Span">
+  <DisplayName>SC-Export-OTel-Span</DisplayName>
+  <Request variable="otel.export.request"/>
+  <Response>otel.export.response</Response>
+  <Timeout>500</Timeout>
+  <HTTPTargetConnection>
+    <LoadBalancer>
+      <Server name="ts-otel-collector"/>
+    </LoadBalancer>
+    <Path>/v1/traces</Path>
+  </HTTPTargetConnection>
+</ServiceCallout>

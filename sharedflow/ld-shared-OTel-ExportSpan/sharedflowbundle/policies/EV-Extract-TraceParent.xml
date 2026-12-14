@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Native parsing of the W3C traceparent header ("version-traceid-parentid-flags", for example
+  00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01) written by ld-shared-W3C-TraceContext.
+  No regular expression and no JavaScript: ExtractVariables splits the header on the "-" separators.
+  Result variables: otel.in.trace.id, otel.in.parent.id, otel.in.flags
+  If the header does not match the pattern the variables stay unset and the span is simply not exported.
+-->
+<ExtractVariables continueOnError="true" enabled="true" name="EV-Extract-TraceParent">
+  <DisplayName>EV-Extract-TraceParent</DisplayName>
+  <Source>request</Source>
+  <VariablePrefix>otel.in</VariablePrefix>
+  <Header name="traceparent">
+    <Pattern ignoreCase="true">00-{trace.id}-{parent.id}-{flags}</Pattern>
+  </Header>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</ExtractVariables>

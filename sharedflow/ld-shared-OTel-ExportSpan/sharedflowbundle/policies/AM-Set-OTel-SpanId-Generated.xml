@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Case flow.traceparent.source = "apigee-generated": Apigee created the trace, so the parent-id that
+  ld-shared-W3C-TraceContext forwarded to the backend IS the id of the Apigee span (root span, no parent).
+-->
+<AssignMessage continueOnError="true" enabled="true" name="AM-Set-OTel-SpanId-Generated">
+  <DisplayName>AM-Set-OTel-SpanId-Generated</DisplayName>
+  <AssignVariable>
+    <Name>otel.span.id</Name>
+    <Template>{otel.in.parent.id}</Template>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

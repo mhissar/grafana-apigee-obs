@@ -49,7 +49,7 @@
 <polyline points="359,572 761,572" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
 <text text-anchor="middle" font-size="12" fill="#202124"><tspan x="560.0" y="558.0">6  FlowCallout ld-shared-OTel-ExportSpan</tspan></text>
 <rect x="675" y="602" width="590" height="46" rx="6" fill="#FFF8E1" stroke="#F9AB00" stroke-width="1.2"/>
-<text x="970.0" text-anchor="middle" font-size="11.5" fill="#3C4043"><tspan x="970.0" y="621.4">JS-Prepare-OTel-Span : validate traceparent, spanId / parentSpanId, sampling + path exclusions, pre-escape attributes.</tspan><tspan x="970.0" y="636.6">SC-Export-OTel-Span-Ok (status &lt; 500) or -Error (&gt;= 500) : OTLP/HTTP JSON by message template, ServiceCallout via TargetServer, timeout 500 ms.</tspan></text>
+<text x="970.0" text-anchor="middle" font-size="11.5" fill="#3C4043"><tspan x="970.0" y="621.4">EV-Extract-TraceParent, JS-Decide-OTel-Sampling (only script), AM-Set-OTel-SpanId / Attributes / Status-Error.</tspan><tspan x="970.0" y="636.6">AM-Build-OTel-Payload, then SC-Export-OTel-Span via the TargetServer, timeout 500 ms.</tspan></text>
 <polyline points="769,678 1171,678" fill="none" stroke="#B06000" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
 <text text-anchor="middle" font-size="12" fill="#202124"><tspan x="970.0" y="664.0">7  POST /v1/traces  (OTLP/HTTP JSON, 1 span, ~1.6 KB)</tspan></text>
 <polyline points="1171,724 769,724" fill="none" stroke="#B06000" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>

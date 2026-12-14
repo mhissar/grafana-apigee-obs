@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Builds the OTLP/HTTP JSON request (one span) in the message "otel.export.request".
+  The ServiceCallout SC-Export-OTel-Span only sends it. Content is built with a native AssignMessage, not in JavaScript.
+
+  Delimiters: the payload is JSON, whose braces would be read as variables, so variables are written @name#
+  (variablePrefix="@" variableSuffix="#"). Values are already JSON-escaped by AM-Set-OTel-Attributes.
+  Format reference: OTLP/HTTP JSON encoding (ids are hex strings, 64-bit integers are strings, enums are integers).
+    kind 2   = SPAN_KIND_SERVER
+    status 0 = unset, 2 = error
+-->
+<AssignMessage continueOnError="true" enabled="true" name="AM-Build-OTel-Payload">
+  <DisplayName>AM-Build-OTel-Payload</DisplayName>
+  <Set>
+    <Headers>
+      <Header name="Content-Type">application/json</Header>
+    </Headers>
+    <Verb>POST</Verb>
+    <Payload contentType="application/json" variablePrefix="@" variableSuffix="#">{
+  "resourceSpans": [{
+    "resource": {
+      "attributes": [
+        { "key": "service.name",           "value": { "stringValue": "@otel.resource.service.name#" } },
+        { "key": "service.namespace",      "value": { "stringValue": "@otel.resource.service.namespace#" } },
+        { "key": "deployment.environment", "value": { "stringValue": "@otel.resource.environment#" } },
+        { "key": "apigee.organization",    "value": { "stringValue": "@otel.resource.apigee.org#" } }
+      ]
+    },
+    "scopeSpans": [{
+      "scope": { "name": "ld-shared-OTel-ExportSpan", "version": "1.0.0" },
+      "spans": [{
+        "traceId": "@otel.in.trace.id#",
+        "spanId": "@otel.span.id#",
+        "parentSpanId": "@otel.span.parent.id#",
+        "name": "@otel.span.name#",
+        "kind": 2,
+        "startTimeUnixNano": "@otel.span.start.ns#",
+        "endTimeUnixNano": "@otel.span.end.ns#",
+        "attributes": [
+          { "key": "http.request.method",       "value": { "stringValue": "@otel.attr.method#" } },
+          { "key": "http.route",                "value": { "stringValue": "@otel.attr.route#" } },
+          { "key": "url.path",                  "value": { "stringValue": "@otel.attr.path#" } },
+          { "key": "http.response.status_code", "value": { "intValue": "@response.status.code#" } },
+          { "key": "apigee.proxy.name",         "value": { "stringValue": "@otel.attr.proxy#" } },
+          { "key": "apigee.proxy.revision",     "value": { "stringValue": "@otel.attr.revision#" } },
+          { "key": "apigee.messageid",          "value": { "stringValue": "@otel.attr.messageid#" } },
+          { "key": "apigee.traceparent.source", "value": { "stringValue": "@otel.attr.source#" } }
+        ],
+        "status": { "code": @otel.span.status.code#, "message": "@otel.span.status.message#" }
+      }]
+    }]
+  }]
+}</Payload>
+  </Set>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="true" transport="http" type="request">otel.export.request</AssignTo>
+</AssignMessage>
