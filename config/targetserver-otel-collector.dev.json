@@ -1,0 +1,13 @@
+{
+  "name": "ts-otel-collector",
+  "host": "logexport-dev.elsapp.local",
+  "port": 4318,
+  "isEnabled": true,
+  "protocol": "HTTP",
+  "sSLInfo": {
+    "enabled": true,
+    "clientAuthEnabled": false,
+    "ignoreValidationErrors": false,
+    "trustStore": "ref://otel-collector-truststore"
+  }
+}

@@ -34,9 +34,3 @@ Requests per second:    12597.65 [#/sec] (mean)
   95%      8
   99%     10
 JS prepare (V8, incl. context creation): 0.4001 ms/call
-
-=== relay benchmark (syslog TCP lines -> relay -> collector, loopback, no TLS, same 2 vCPU sandbox) ===
-lines 200000, connections 8, send time 1.94 s => 103359 lines/s accepted by the relay, relay RSS 339 MiB; all spans forwarded after 4.14 s => 48309 spans/s end to end
-relay counters: {"queue":0,"inflight":0,"received":200000,"invalid":0,"dropped_queue":0,"sent_spans":200000,"post_ok":1000,"post_failed":0}
-lines 100000, connections 1, send time 1.09 s => 91912 lines/s accepted by the relay, relay RSS 215 MiB; all spans forwarded after 1.89 s => 52910 spans/s end to end
-relay counters: {"queue":0,"inflight":0,"received":100000,"invalid":0,"dropped_queue":0,"sent_spans":100000,"post_ok":500,"post_failed":0}

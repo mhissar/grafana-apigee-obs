@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Phase 2 (EXPORT) - executed ONLY in the proxy PostClientFlow, i.e. after the response was
+  fully sent to the client => zero latency added for the consumer.
+  Only FlowCallout / MessageLogging / ServiceCallout are allowed in a PostClientFlow, hence:
+    - no JavaScript here: every dynamic value was pre-computed by JS-Prepare-OTel-Span
+    - OTLP/HTTP JSON payload built with an Apigee message template ("@var#")
+    - end time = client.sent.end.timestamp (only known in the PostClientFlow)
+  Variant: ERROR: response.status.code >= 500 (span status = ERROR / code 2)
+-->
+<ServiceCallout enabled="true" name="SC-Export-OTel-Span-Error">
+  <DisplayName>SC-Export-OTel-Span-Error</DisplayName>
+  <Request clearPayload="true" variable="otel.export.request">
+    <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+    <Set>
+      <Headers>
+        <Header name="Content-Type">application/json</Header>
+      </Headers>
+      <Verb>POST</Verb>
+      <Payload contentType="application/json" variablePrefix="@" variableSuffix="#">{
+  "resourceSpans": [{
+    "resource": {
+      "attributes": [
+        { "key": "service.name",           "value": { "stringValue": "@otel.resource.service.name#" } },
+        { "key": "service.namespace",      "value": { "stringValue": "@otel.resource.service.namespace#" } },
+        { "key": "deployment.environment", "value": { "stringValue": "@otel.resource.environment#" } },
+        { "key": "apigee.organization",    "value": { "stringValue": "@otel.resource.apigee.org#" } }
+      ]
+    },
+    "scopeSpans": [{
+      "scope": { "name": "ld-shared-OTel-ExportSpan", "version": "1.0.0" },
+      "spans": [{
+        "traceId": "@otel.trace.id#",
+        "spanId": "@otel.span.id#",
+        "parentSpanId": "@otel.span.parent.id#",
+        "name": "@otel.span.name#",
+        "kind": 2,
+        "startTimeUnixNano": "@otel.span.start.ns#",
+        "endTimeUnixNano": "@client.sent.end.timestamp#000000",
+        "attributes": [
+          { "key": "http.request.method",       "value": { "stringValue": "@otel.attr.method#" } },
+          { "key": "http.route",                "value": { "stringValue": "@otel.attr.route#" } },
+          { "key": "url.path",                  "value": { "stringValue": "@otel.attr.path#" } },
+          { "key": "http.response.status_code", "value": { "intValue": "@response.status.code#" } },
+          { "key": "apigee.proxy.name",         "value": { "stringValue": "@otel.attr.proxy#" } },
+          { "key": "apigee.proxy.revision",     "value": { "stringValue": "@otel.attr.revision#" } },
+          { "key": "apigee.messageid",          "value": { "stringValue": "@otel.attr.messageid#" } },
+          { "key": "apigee.traceparent.source", "value": { "stringValue": "@otel.attr.source#" } },
+                  { "key": "error.type", "value": { "stringValue": "@response.status.code#" } }@otel.attr.extra#
+        ],
+                "status": { "code": 2 }
+      }]
+    }]
+  }]
+}</Payload>
+    </Set>
+  </Request>
+  <Response>otel.export.response</Response>
+  <Timeout>2000</Timeout>
+  <HTTPTargetConnection>
+    <LoadBalancer>
+      <Server name="ts-otel-collector"/>
+    </LoadBalancer>
+    <Path>/v1/traces</Path>
+  </HTTPTargetConnection>
+</ServiceCallout>

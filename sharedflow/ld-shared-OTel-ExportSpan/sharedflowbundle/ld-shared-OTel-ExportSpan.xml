@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlowBundle revision="1" name="ld-shared-OTel-ExportSpan">
+  <DisplayName>ld-shared-OTel-ExportSpan</DisplayName>
+  <Description>Prepares and exports the Apigee root span to the OpenTelemetry collector (OTLP/HTTP JSON). Phase 1 in request flow after ld-shared-W3C-TraceContext, phase 2 in PostClientFlow.</Description>
+  <Policies>
+    <Policy>JS-Prepare-OTel-Span</Policy>
+    <Policy>SC-Export-OTel-Span-Ok</Policy>
+    <Policy>SC-Export-OTel-Span-Error</Policy>
+  </Policies>
+  <Resources>
+    <Resource>jsc://JS-Prepare-OTel-Span.js</Resource>
+  </Resources>
+  <SharedFlows>
+    <SharedFlow>default</SharedFlow>
+  </SharedFlows>
+</SharedFlowBundle>

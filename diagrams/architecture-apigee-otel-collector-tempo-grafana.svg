@@ -3,26 +3,26 @@
 <defs><filter id="sh" x="-5%" y="-5%" width="115%" height="125%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#3C4043" flood-opacity="0.18"/></filter><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
 <rect width="1900" height="940" fill="#FFFFFF"/>
 <text text-anchor="start" font-size="22" fill="#202124" font-weight="700"><tspan x="40" y="44.0">Apigee X observability - target architecture (pilot proxy)</tspan></text>
-<text text-anchor="start" font-size="13" fill="#5F6368"><tspan x="40" y="68.0">Numbers follow the request. Green and dark orange boxes = new components. Orange arrows = telemetry path (OTLP).</tspan></text>
+<text text-anchor="start" font-size="13" fill="#5F6368"><tspan x="40" y="68.0">Numbers 1-3 follow the request. Green = new component. Orange arrows = telemetry path (OTLP).</tspan></text>
 <rect x="40" y="190" width="150" height="90" rx="12" fill="#F1F3F4" stroke="#5F6368" stroke-width="1.5" filter="url(#sh)"/>
 <text x="115.0" text-anchor="middle" font-size="14" fill="#202124" font-weight="700"><tspan x="115.0" y="230.7">Client app</tspan><tspan x="115.0" y="249.1">(consumer)</tspan></text>
 <rect x="40" y="395" width="150" height="100" rx="12" fill="#E4F7FB" stroke="#12B5CB" stroke-width="1.5" filter="url(#sh)"/>
 <text x="115.0" text-anchor="middle" font-size="13" fill="#202124" font-weight="700"><tspan x="115.0" y="432.4">Backend service</tspan><tspan x="115.0" y="449.6">(target)</tspan><tspan x="115.0" y="466.7">OTel-instrumented</tspan></text>
 <rect x="250" y="110" width="790" height="760" rx="10" fill="#F8FAFF" stroke="#4285F4" stroke-width="2"/>
-<text text-anchor="start" font-size="15" fill="#1967D2" font-weight="700"><tspan x="272" y="140.0">Apigee X  -  org my-apigee-org  /  pilot proxy</tspan></text>
+<text text-anchor="start" font-size="15" fill="#1967D2" font-weight="700"><tspan x="272" y="140.0">Apigee X  -  org fr-apigeex-dev  /  pilot proxy</tspan></text>
 <rect x="275" y="160" width="740" height="140" rx="10" fill="#E8F0FE" stroke="#AECBFA" stroke-width="1.5"/>
-<text x="287" text-anchor="start" font-size="12.5" fill="#1967D2" font-weight="700"><tspan x="287" y="182.5">TargetEndpoint  -  PreFlow (request to the backend)</tspan></text>
+<text x="287" text-anchor="start" font-size="12.5" fill="#1967D2" font-weight="700"><tspan x="287" y="182.5">TargetEndpoint  -  PreFlow (request)</tspan></text>
 <rect x="295" y="205" width="330" height="80" rx="10" fill="#FFFFFF" stroke="#4285F4" stroke-width="1.5"/>
-<text x="460.0" text-anchor="middle" font-size="12" fill="#202124"><tspan x="460.0" y="233.4">FlowCallout</tspan><tspan x="460.0" y="249.2">sf-W3C-TraceContext</tspan><tspan x="460.0" y="265.0">(existing: traceparent, tracestate, baggage)</tspan></text>
+<text x="460.0" text-anchor="middle" font-size="12" fill="#202124"><tspan x="460.0" y="233.4">FlowCallout</tspan><tspan x="460.0" y="249.2">ld-shared-W3C-TraceContext</tspan><tspan x="460.0" y="265.0">(existing: traceparent, tracestate, baggage)</tspan></text>
 <rect x="665" y="205" width="330" height="80" rx="10" fill="#E6F4EA" stroke="#34A853" stroke-width="2.2" filter="url(#sh)"/>
-<text x="830.0" text-anchor="middle" font-size="12" fill="#0D652D" font-weight="700"><tspan x="830.0" y="233.4">FlowCallout</tspan><tspan x="830.0" y="249.2">sf-OTel-ExportSpan</tspan><tspan x="830.0" y="265.0">phase 1 : PREPARE (sampling, spanId, otel.* vars)</tspan></text>
+<text x="830.0" text-anchor="middle" font-size="12" fill="#0D652D" font-weight="700"><tspan x="830.0" y="233.4">FlowCallout</tspan><tspan x="830.0" y="249.2">ld-shared-OTel-ExportSpan</tspan><tspan x="830.0" y="265.0">phase 1 : PREPARE (sampling, spanId, otel.* vars)</tspan></text>
 <polyline points="625,245 665,245" fill="none" stroke="#4285F4" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
 <circle cx="309" cy="205" r="11" fill="#4285F4"/>
 <text x="309" y="209.32" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">2</text>
 <circle cx="679" cy="205" r="11" fill="#34A853"/>
 <text x="679" y="209.32" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">3</text>
 <rect x="275" y="320" width="740" height="100" rx="10" fill="#E8F0FE" stroke="#AECBFA" stroke-width="1.5"/>
-<text x="287" text-anchor="start" font-size="12.5" fill="#1967D2" font-weight="700"><tspan x="287" y="342.5">Call to the backend</tspan></text>
+<text x="287" text-anchor="start" font-size="12.5" fill="#1967D2" font-weight="700"><tspan x="287" y="342.5">HTTPTargetConnection  -  request to the backend</tspan></text>
 <rect x="295" y="352" width="700" height="54" rx="10" fill="#FFFFFF" stroke="#4285F4" stroke-width="1.5"/>
 <text x="645.0" text-anchor="middle" font-size="12" fill="#202124"><tspan x="645.0" y="383.2">traceparent 00-{traceId}-{spanId}-{flags}  forwarded to the backend  (spanId = Apigee span)</tspan></text>
 <circle cx="309" cy="352" r="11" fill="#4285F4"/>
@@ -30,27 +30,27 @@
 <rect x="275" y="440" width="740" height="130" rx="10" fill="#FEF7E0" stroke="#FDE293" stroke-width="1.5"/>
 <text x="287" text-anchor="start" font-size="12.5" fill="#B06000" font-weight="700"><tspan x="287" y="462.5">ProxyEndpoint  -  PostClientFlow (runs AFTER the client got the response)</tspan></text>
 <rect x="665" y="480" width="330" height="76" rx="10" fill="#E6F4EA" stroke="#34A853" stroke-width="2.2" filter="url(#sh)"/>
-<text x="830.0" text-anchor="middle" font-size="12" fill="#0D652D" font-weight="700"><tspan x="830.0" y="506.4">FlowCallout</tspan><tspan x="830.0" y="522.2">sf-OTel-ExportSpan</tspan><tspan x="830.0" y="538.0">phase 2 : EXPORT (MessageLogging, silent fail)</tspan></text>
+<text x="830.0" text-anchor="middle" font-size="12" fill="#0D652D" font-weight="700"><tspan x="830.0" y="506.4">FlowCallout</tspan><tspan x="830.0" y="522.2">ld-shared-OTel-ExportSpan</tspan><tspan x="830.0" y="538.0">phase 2 : EXPORT (ServiceCallout)</tspan></text>
 <rect x="295" y="480" width="330" height="76" rx="10" fill="#FFFFFF" stroke="#DADCE0" stroke-width="1.5" stroke-dasharray="7 5"/>
 <text x="460.0" text-anchor="middle" font-size="11.5" fill="#5F6368"><tspan x="460.0" y="506.8">Only FlowCallout, MessageLogging and</tspan><tspan x="460.0" y="522.0">ServiceCallout are allowed here</tspan><tspan x="460.0" y="537.2">=&gt; no JavaScript in this phase</tspan></text>
 <circle cx="679" cy="480" r="11" fill="#34A853"/>
 <text x="679" y="484.32" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">5</text>
 <rect x="275" y="595" width="740" height="255" rx="10" fill="#E6F4EA" stroke="#34A853" stroke-width="2" stroke-dasharray="7 5"/>
-<text text-anchor="start" font-size="14" fill="#0D652D" font-weight="700"><tspan x="293" y="622.0">Shared flow  sf-OTel-ExportSpan  (new)</tspan></text>
+<text text-anchor="start" font-size="14" fill="#0D652D" font-weight="700"><tspan x="293" y="622.0">Shared flow  ld-shared-OTel-ExportSpan  (new)</tspan></text>
 <rect x="295" y="640" width="220" height="70" rx="8" fill="#FFFFFF" stroke="#34A853" stroke-width="1.5"/>
 <text x="405.0" text-anchor="middle" font-size="12" fill="#202124" font-weight="700"><tspan x="405.0" y="671.3">JS-Prepare-OTel-Span</tspan><tspan x="405.0" y="687.1">(phase 1, not in PostClientFlow)</tspan></text>
 <rect x="535" y="640" width="220" height="70" rx="8" fill="#FFFFFF" stroke="#34A853" stroke-width="1.5"/>
-<text x="645.0" text-anchor="middle" font-size="12" fill="#202124" font-weight="700"><tspan x="645.0" y="671.3">ML-Export-OTel-Span-Ok</tspan><tspan x="645.0" y="687.1">(status &lt; 500)</tspan></text>
+<text x="645.0" text-anchor="middle" font-size="12" fill="#202124" font-weight="700"><tspan x="645.0" y="671.3">SC-Export-OTel-Span-Ok</tspan><tspan x="645.0" y="687.1">(status &lt; 500)</tspan></text>
 <rect x="775" y="640" width="220" height="70" rx="8" fill="#FFFFFF" stroke="#34A853" stroke-width="1.5"/>
-<text x="885.0" text-anchor="middle" font-size="12" fill="#202124" font-weight="700"><tspan x="885.0" y="671.3">ML-Export-OTel-Span-Error</tspan><tspan x="885.0" y="687.1">(status &gt;= 500, span status = ERROR)</tspan></text>
+<text x="885.0" text-anchor="middle" font-size="12" fill="#202124" font-weight="700"><tspan x="885.0" y="671.3">SC-Export-OTel-Span-Error</tspan><tspan x="885.0" y="687.1">(status &gt;= 500, span status = ERROR)</tspan></text>
 <rect x="295" y="735" width="330" height="90" rx="8" fill="#FFFFFF" stroke="#9AA0A6" stroke-width="1.5" stroke-dasharray="7 5"/>
 <text x="460.0" text-anchor="middle" font-size="11.5" fill="#202124"><tspan x="460.0" y="768.8">PropertySet  otel-config  (per environment)</tspan><tspan x="460.0" y="784.0">enabled, sample.ratio, exclude.paths,</tspan><tspan x="460.0" y="799.2">service.name / namespace, deployment.environment</tspan></text>
 <rect x="645" y="735" width="350" height="90" rx="8" fill="#FFFFFF" stroke="#9AA0A6" stroke-width="1.5" stroke-dasharray="7 5"/>
-<text x="820.0" text-anchor="middle" font-size="11.5" fill="#202124"><tspan x="820.0" y="768.8">Syslog target in the policy (per environment)</tspan><tspan x="820.0" y="784.0">otel-syslog.dev.example.internal : 6514, TCP + TLS</tspan><tspan x="820.0" y="799.2">Host / Port are static: set at deployment</tspan></text>
+<text x="820.0" text-anchor="middle" font-size="11.5" fill="#202124"><tspan x="820.0" y="768.8">TargetServer  ts-otel-collector  (per environment)</tspan><tspan x="820.0" y="784.0">logexport-dev.elsapp.local : 4318, TLS</tspan><tspan x="820.0" y="799.2">truststore = private CA of the collector</tspan></text>
 <rect x="1180" y="110" width="690" height="760" rx="10" fill="#FFFBF5" stroke="#F46800" stroke-width="2"/>
-<text text-anchor="start" font-size="15" fill="#C25400" font-weight="700"><tspan x="1202" y="140.0">Platform team  -  observability stack</tspan></text>
-<rect x="1210" y="470" width="250" height="100" rx="10" fill="#FEF3E0" stroke="#E37400" stroke-width="2.2" filter="url(#sh)"/>
-<text x="1335.0" text-anchor="middle" font-size="12" fill="#202124" font-weight="700"><tspan x="1335.0" y="500.4">Syslog-OTLP relay  (NEW)</tspan><tspan x="1335.0" y="516.3">TCP + TLS :6514 behind a</tspan><tspan x="1335.0" y="532.1">TCP load balancer / DNS</tspan><tspan x="1335.0" y="548.0">batch, bounded queue, drop on overflow</tspan></text>
+<text text-anchor="start" font-size="15" fill="#C25400" font-weight="700"><tspan x="1202" y="140.0">Neurones platform  -  observability stack</tspan></text>
+<rect x="1210" y="470" width="250" height="80" rx="10" fill="#FEF7E0" stroke="#FBBC04" stroke-width="1.5" filter="url(#sh)"/>
+<text x="1335.0" text-anchor="middle" font-size="12" fill="#202124" font-weight="700"><tspan x="1335.0" y="498.4">L7 load balancer / DNS</tspan><tspan x="1335.0" y="514.2">logexport-dev.elsapp.local:4318</tspan><tspan x="1335.0" y="530.0">TLS, health check :13133</tspan></text>
 <rect x="1210" y="200" width="250" height="190" rx="10" fill="#FEF7E0" stroke="#FBBC04" stroke-width="2" filter="url(#sh)"/>
 <text x="1335.0" text-anchor="middle" font-size="12" fill="#202124" font-weight="700"><tspan x="1335.0" y="251.7">OpenTelemetry Collector</tspan><tspan x="1335.0" y="267.5">(gateway, N stateless replicas)</tspan><tspan x="1335.0" y="283.4"></tspan><tspan x="1335.0" y="299.2">receiver otlp/http :4318</tspan><tspan x="1335.0" y="315.0">processor memory_limiter</tspan><tspan x="1335.0" y="330.9">processor batch (8192 / 2 s)</tspan><tspan x="1335.0" y="346.7">exporter otlp -&gt; Tempo</tspan></text>
 <rect x="1520" y="200" width="310" height="190" rx="10" fill="#FFF1E6" stroke="#F46800" stroke-width="2" filter="url(#sh)"/>
@@ -60,14 +60,13 @@
 <polyline points="190,235 275,235" fill="none" stroke="#5F6368" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
 <text text-anchor="middle" font-size="12" fill="#5F6368" font-weight="700"><tspan x="232" y="224.0">1</tspan></text>
 <polyline points="275,379 190,445" fill="none" stroke="#4285F4" stroke-width="2" stroke-linejoin="round" marker-end="url(#ar)"/>
-<polyline points="995,518 1210,518" fill="none" stroke="#F46800" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="11.5" fill="#B06000" font-weight="700"><tspan x="1102" y="482.0">6  syslog TCP + TLS</tspan><tspan x="1102" y="497.5">one-line OTLP JSON</tspan><tspan x="1102" y="513.0">(PSC / peering, DNS)</tspan></text>
+<polyline points="995,518 1210,510" fill="none" stroke="#F46800" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="11.5" fill="#B06000" font-weight="700"><tspan x="1102" y="478.0">6  POST /v1/traces</tspan><tspan x="1102" y="493.5">OTLP/HTTP JSON</tspan><tspan x="1102" y="509.1">(PSC / peering, DNS)</tspan></text>
 <polyline points="1335,470 1335,390" fill="none" stroke="#F46800" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="start" font-size="11.5" fill="#B06000" font-weight="700"><tspan x="1345" y="435.0">7  POST /v1/traces</tspan></text>
 <polyline points="1460,295 1520,295" fill="none" stroke="#F46800" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="11.5" fill="#B06000" font-weight="700"><tspan x="1490" y="282.0">8  OTLP</tspan></text>
+<text text-anchor="middle" font-size="11.5" fill="#B06000" font-weight="700"><tspan x="1490" y="282.0">7  OTLP</tspan></text>
 <polyline points="1675,470 1675,390" fill="none" stroke="#C5221F" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="start" font-size="11.5" fill="#C5221F" font-weight="700"><tspan x="1685" y="435.0">9  TraceQL / trace ID</tspan></text>
-<polyline points="115,495 115,905 1195,905 1195,295 1210,295" fill="none" stroke="#34A853" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#0B8043" font-weight="700"><tspan x="650" y="897.0">A  backend spans (OTLP, parent = Apigee spanId) -&gt; collector (own path)</tspan></text>
+<text text-anchor="start" font-size="11.5" fill="#C5221F" font-weight="700"><tspan x="1685" y="435.0">8  TraceQL / trace ID</tspan></text>
+<polyline points="115,495 115,905 1335,905 1335,550" fill="none" stroke="#34A853" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#0B8043" font-weight="700"><tspan x="700" y="897.0">A  backend spans (parent = Apigee spanId) -&gt; same LB / collector</tspan></text>
 </svg>

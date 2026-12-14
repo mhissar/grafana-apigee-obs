@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<FlowCallout continueOnError="true" enabled="true" name="FC-OTel-ExportSpan">
+<FlowCallout enabled="true" name="FC-OTel-ExportSpan">
   <DisplayName>FC-OTel-ExportSpan</DisplayName>
-  <SharedFlowBundle>sf-OTel-ExportSpan</SharedFlowBundle>
+  <SharedFlowBundle>ld-shared-OTel-ExportSpan</SharedFlowBundle>
 </FlowCallout>

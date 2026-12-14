@@ -1,19 +1,19 @@
 /**
- * OTel Span - SharedFlow sf-OTel-ExportSpan (phase 1 : PREPARE)
+ * OTel Span - SharedFlow ld-shared-OTel-ExportSpan (phase 1 : PREPARE)
  *
  * Executed in the TargetEndpoint PreFlow (request), AFTER FC-W3C-TraceContext.
  * Never executed in the PostClientFlow (JavaScript policies are not allowed there).
  *
  * Responsabilites :
- *   1. Lire le traceparent produit par sf-W3C-TraceContext (request.header.traceparent)
+ *   1. Lire le traceparent produit par ld-shared-W3C-TraceContext (request.header.traceparent)
  *   2. Decider du span Apigee : spanId, parentSpanId, echantillonnage (sampled)
  *   3. Pre-calculer et echapper (JSON) toutes les valeurs dynamiques utilisees par
- *      ML-Export-OTel-Span-* (message MessageLogging OTLP JSON sur une ligne, phase 2 : EXPORT)
+ *      SC-Export-OTel-Span-* (template de payload OTLP/HTTP JSON, phase 2 : EXPORT)
  *   4. Ne JAMAIS faire echouer le proxy : en cas d'erreur, otel.span.sampled = "false"
  *
  * Configuration : property set d'environnement "otel-config" (valeurs par defaut ci-dessous).
  *
- * Regles de spanId (cf. ticket JIRA-1234 : "Apigee doit envoyer le root-span") :
+ * Regles de spanId (cf. ticket LDSCONTSER-1493 : "Apigee doit envoyer le root-span") :
  *   - flow.traceparent.source = "apigee-generated" -> le parent-id (yyyy...) du traceparent
  *     transmis au backend EST le spanId du span Apigee (root span, pas de parentSpanId).
  *   - sinon (client-propagated) -> Apigee cree un NOUVEAU span enfant du span appelant
@@ -82,7 +82,7 @@
       }
     }
 
-    // 2. traceparent (produit par sf-W3C-TraceContext)
+    // 2. traceparent (produit par ld-shared-W3C-TraceContext)
     var tp = getVar("request.header.traceparent", "").toLowerCase();
     var m = TP_REGEX.exec(tp);
     if (!m || m[1] === ZERO_TRACE || m[2] === ZERO_SPAN) {
@@ -130,7 +130,7 @@
 
     // 5. attributs de ressource (property set, defaut = ticket)
     setOtel("resource.service.name",      esc(prop("service.name", "apigee")));
-    setOtel("resource.service.namespace", esc(prop("service.namespace", "example")));
+    setOtel("resource.service.namespace", esc(prop("service.namespace", "lds")));
     setOtel("resource.environment",       esc(prop("deployment.environment", getVar("environment.name", "unknown"))));
     setOtel("resource.apigee.org",        esc(getVar("organization.name", "")));
 

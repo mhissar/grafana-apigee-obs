@@ -1,5 +1,5 @@
 <!-- Excerpt of the pilot proxy ProxyEndpoint. Phase 2 (EXPORT) runs after the response was sent to the client,
-     also after a fault. Silent fail: nothing here can change the consumer's response. -->
+     also after a fault: the call to the collector cannot change what the consumer received. -->
 <ProxyEndpoint name="default">
   <PostClientFlow name="PostClientFlow">
     <Request/>

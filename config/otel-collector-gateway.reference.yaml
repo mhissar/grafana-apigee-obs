@@ -1,5 +1,5 @@
 # Reference OpenTelemetry Collector (gateway tier) for Apigee OTLP/HTTP JSON spans -> Grafana Tempo
-# Validated structure with otelcol v0.120.1 (see tests/ and docs). Adapt endpoints / TLS to your platform.
+# Validated structure with otelcol v0.120.1 (see tests/ and docs). Adapt endpoints / TLS to Neurones' platform.
 receivers:
   otlp:
     protocols:

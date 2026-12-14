@@ -4,7 +4,7 @@
     <Request>
       <!-- existing -->
       <Step><Name>FC-W3C-TraceContext</Name></Step>
-      <!-- NEW - phase 1 (PREPARE): must stay right after FC-W3C-TraceContext -->
+      <!-- NEW - phase 1 (PREPARE): right after FC-W3C-TraceContext -->
       <Step><Name>FC-OTel-ExportSpan</Name></Step>
     </Request>
     <Response/>
