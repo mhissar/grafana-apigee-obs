@@ -1,14 +1,15 @@
 /**
- * OTel Span - SharedFlow ld-shared-OTel-ExportSpan (phase 1 : PREPARE)
+ * OTel Span - SharedFlow ld-shared-OTel-ExportSpan (prepare, in the same call as the export)
  *
- * Executed in the TargetEndpoint PreFlow (request), AFTER FC-W3C-TraceContext.
- * Never calls the collector: the export is done by SC-Export-OTel-Span-* in the TargetEndpoint response flow.
+ * Executed ONCE per request, in the TargetEndpoint response flow, by the single call to the shared flow.
+ * The step SC-Export-OTel-Span-* that follows sends the span to the collector.
+ * Reads the traceparent already forwarded to the backend by ld-shared-W3C-TraceContext: nothing is rewritten.
  *
  * Responsabilites :
  *   1. Lire le traceparent produit par ld-shared-W3C-TraceContext (request.header.traceparent)
  *   2. Decider du span Apigee : spanId, parentSpanId, echantillonnage (sampled)
  *   3. Pre-calculer et echapper (JSON) toutes les valeurs dynamiques utilisees par
- *      SC-Export-OTel-Span-* (template de payload OTLP/HTTP JSON, phase 2 : EXPORT)
+ *      SC-Export-OTel-Span-* (template de payload OTLP/HTTP JSON)
  *   4. Ne JAMAIS faire echouer le proxy : en cas d'erreur, otel.span.sampled = "false"
  *
  * Configuration : property set d'environnement "otel-config" (valeurs par defaut ci-dessous).
@@ -17,8 +18,8 @@
  *   - flow.traceparent.source = "apigee-generated" -> le parent-id (yyyy...) du traceparent
  *     transmis au backend EST le spanId du span Apigee (root span, pas de parentSpanId).
  *   - sinon (client-propagated) -> Apigee cree un NOUVEAU span enfant du span appelant
- *     (parentSpanId = parent-id entrant) et reecrit le traceparent sortant avec ce nouveau
- *     span : evite la collision d'identifiants avec le span du client.
+ *     (parentSpanId = parent-id entrant). Le traceparent n'est PAS reecrit : les spans du
+ *     backend restent enfants du span appelant (freres du span Apigee), pas du span Apigee.
  */
 (function () {
   var NS_SUFFIX_LEN = 6;                    // ms -> ns : ajout de 6 zeros (cf. ticket)
@@ -92,24 +93,18 @@
     var source  = getVar("flow.traceparent.source", "client-propagated");
 
     // 3. spanId / parentSpanId / sampled
-    var spanId, parentSpanId, sampled, outFlags, rewrite;
+    var spanId, parentSpanId, sampled;
     if (source === "apigee-generated") {
       var ratio = parseFloat(prop("sample.ratio", "1.0"));
       if (isNaN(ratio)) { ratio = 1; }
       spanId       = inParent;                       // yyyy... => spanId du span Apigee (ticket)
       parentSpanId = "";                             // root span
       sampled      = ratioDecision(traceId, ratio);
-      outFlags     = sampled ? "01" : "00";
-      rewrite      = (outFlags !== inFlags);
     } else {
       spanId       = newSpanId();                    // nouveau span enfant du client
       parentSpanId = inParent;
       sampled      = ((parseInt(inFlags, 16) & 1) === 1);   // ParentBased : on respecte le client
-      outFlags     = inFlags;
-      rewrite      = true;
     }
-    var outTp = "00-" + traceId + "-" + spanId + "-" + outFlags;
-    if (rewrite) { context.setVariable("request.header.traceparent", outTp); }
 
     // 4. attributs dynamiques (pre-echappes)
     var verb     = getVar("request.verb", "UNKNOWN");
@@ -118,7 +113,6 @@
     setOtel("trace.id",    traceId);
     setOtel("span.id",     spanId);
     setOtel("span.parent.id", parentSpanId);
-    setOtel("span.traceparent.out", outTp);
     setOtel("span.start.ns", String(getVar("client.received.start.timestamp", "0")) + "000000");
     setOtel("attr.method",   esc(verb));
     setOtel("attr.route",    esc(basepath));
@@ -135,7 +129,7 @@
     setOtel("resource.apigee.org",        esc(getVar("organization.name", "")));
 
     // 6. attributs supplementaires (pilote / templates) :  "nom|variable,nom2|variable2"
-    //    Les variables sont lues MAINTENANT (phase request) : ne referencer que des variables deja alimentees.
+    //    Les variables sont lues au moment de l'export (flux response).
     var extra = "", pairs = prop("extra.attributes", "").split(",");
     for (var p = 0; p < pairs.length && p < 10; p++) {
       var kv = pairs[p].split("|");

@@ -1,6 +1,6 @@
 # ld-shared-OTel-ExportSpan - Apigee X root span export to the OpenTelemetry collector
 
-The shared flow is called twice from the TargetEndpoint, with a single call to the collector. Phase 1 (PREPARE, request flow, right after `FC-W3C-TraceContext`) computes the span ids and variables. Phase 2 (EXPORT, response flow) sends the span with a ServiceCallout to the TargetServer `ts-otel-collector` (path `/v1/traces`). Every HTTP status of the collector is accepted; `continueOnError=true` covers transport errors only. No PostClientFlow, nothing in the ProxyEndpoint.
+The shared flow is called once per request, in the TargetEndpoint response flow. It prepares the span (JavaScript, no network) and sends it to the collector with a ServiceCallout to the TargetServer `ts-otel-collector` (path `/v1/traces`). Every HTTP status of the collector is accepted; `continueOnError=true` covers transport errors only. No PostClientFlow, nothing in the ProxyEndpoint, no change to the outbound `traceparent`.
 
 | Folder | Content |
 |---|---|

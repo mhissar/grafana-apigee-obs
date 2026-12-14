@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <SharedFlow name="default">
-  <!-- Phase 1 : PREPARE (TargetEndpoint request flow, after FC-W3C-TraceContext). Idempotent. No call to the collector. -->
+  <!-- Step 1 : PREPARE the span (pure computation, no network call). Idempotent. -->
   <Step>
     <Name>JS-Prepare-OTel-Span</Name>
     <Condition>(otel.span.prepared != "true")</Condition>
   </Step>
-  <!-- Phase 2 : EXPORT (TargetEndpoint response flow). The only call to the collector. Not reachable in the request flow: response.status.code is not set there. -->
+  <!-- Step 2 : EXPORT. The single call to the collector. The shared flow is called once, in the TargetEndpoint response flow. -->
   <Step>
     <Name>SC-Export-OTel-Span-Ok</Name>
-    <Condition>(otel.span.prepared = "true") and (otel.span.sampled = "true") and (response.status.code LesserThan 500)</Condition>
+    <Condition>(otel.span.sampled = "true") and (response.status.code LesserThan 500)</Condition>
   </Step>
   <Step>
     <Name>SC-Export-OTel-Span-Error</Name>
-    <Condition>(otel.span.prepared = "true") and (otel.span.sampled = "true") and (response.status.code GreaterThanOrEquals 500)</Condition>
+    <Condition>(otel.span.sampled = "true") and (response.status.code GreaterThanOrEquals 500)</Condition>
   </Step>
 </SharedFlow>

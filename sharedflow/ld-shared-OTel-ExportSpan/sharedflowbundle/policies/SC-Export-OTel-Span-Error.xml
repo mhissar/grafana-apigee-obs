@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <!--
-  Phase 2 (EXPORT) - the single call to the collector, executed in the TargetEndpoint response flow.
+  Phase 2 (EXPORT) - the single call to the collector, executed in the TargetEndpoint response flow
+  (the shared flow is called once).
   Every HTTP status returned by the collector is accepted (a ServiceCallout does not fault on 4xx/5xx).
   continueOnError=true covers the transport errors only (connection refused, timeout): the consumer
   must never see a fault caused by the observability call.

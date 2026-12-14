@@ -1,21 +1,15 @@
-<!-- Excerpt of the pilot proxy TargetEndpoint. Nothing is added to the ProxyEndpoint (no PostClientFlow).
-     The shared flow is called twice, the collector is called once (response flow). -->
+<!-- Excerpt of the pilot proxy TargetEndpoint. One single FlowCallout, one single call to the collector.
+     Nothing is added to the ProxyEndpoint (no PostClientFlow). -->
 <TargetEndpoint name="default">
   <PreFlow name="PreFlow">
     <Request>
       <!-- existing -->
       <Step><Name>FC-W3C-TraceContext</Name></Step>
-      <!-- NEW - phase 1 (PREPARE, no collector call): right after FC-W3C-TraceContext, before the backend call -->
-      <Step><Name>FC-OTel-ExportSpan</Name></Step>
     </Request>
-    <Response/>
-  </PreFlow>
-  <PostFlow name="PostFlow">
-    <Request/>
     <Response>
-      <!-- NEW - phase 2 (EXPORT): the single call to the collector, ServiceCallout via TargetServer ts-otel-collector -->
+      <!-- NEW - the shared flow prepares the span and calls the collector (ServiceCallout via TargetServer ts-otel-collector) -->
       <Step><Name>FC-OTel-ExportSpan</Name></Step>
     </Response>
-  </PostFlow>
+  </PreFlow>
   <!-- HTTPTargetConnection unchanged -->
 </TargetEndpoint>

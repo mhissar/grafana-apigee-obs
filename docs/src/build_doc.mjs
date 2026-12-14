@@ -80,12 +80,12 @@ add(
 // ---- 1
 add(H1('1. Executive summary'),
   P('The existing shared flow `ld-shared-W3C-TraceContext` already guarantees that every request leaves Apigee with a W3C `traceparent`. The Jira ticket asks for the missing half: Apigee must also **send its own span to the OpenTelemetry collector**, so that the backend spans, whose parent is the `parent-id` of that header, have a visible root in Grafana.'),
-  P('The proposed solution is one new shared flow, `ld-shared-OTel-ExportSpan`, called twice from the TargetEndpoint of the proxy but calling the collector only once: in the request flow, right after `FC-W3C-TraceContext` (phase 1, prepare, no network call), and in the response flow (phase 2, export, the single call to the collector). The ProxyEndpoint is not modified and no PostClientFlow is used. The export is synchronous, so its cost is added to the consumer latency (section 7) and is bounded by a 500 ms timeout.'),
+  P('The proposed solution is one new shared flow, `ld-shared-OTel-ExportSpan`, called once per request from the TargetEndpoint response flow. In that single call it prepares the span (JavaScript, no network) and sends it to the collector with a ServiceCallout through the TargetServer. The ProxyEndpoint is not modified, no PostClientFlow is used and the outbound `traceparent` is not rewritten. The export is synchronous, so its cost is added to the consumer latency (section 7) and is bounded by a 500 ms timeout.'),
   H3('Key decisions'),
   table(['#', 'Decision', 'Why'], [
-    ['D1', 'Export in the **TargetEndpoint response flow** with a **ServiceCallout**, once per request (not JavaScript `httpClient` as sketched in the ticket, not in the PostClientFlow)', 'One single call to the collector, status code and elapsed time are known, TargetServer with TLS and truststore, every HTTP status handled without fault. The price is a synchronous call on the consumer path (section 7).'],
-    ['D2', 'Two invocations of one shared flow, selected by the conditions `otel.span.prepared` and `response.status.code`', 'Phase 1 must run before the backend call because it rewrites the outbound `traceparent`; phase 2 needs the response status. JavaScript prepares and escapes all values; the ServiceCallout only fills a message template.'],
-    ['D3', 'Span id: Apigee-generated trace uses the forwarded `parent-id` as spanId (root span); client-propagated trace creates a **new child span** and rewrites the outbound `traceparent`', 'Matches the ticket for the root case and avoids two spans with the same id when the client already owns the `parent-id`.'],
+    ['D1', 'One call of the shared flow, in the **TargetEndpoint response flow**, with a **ServiceCallout** (not JavaScript `httpClient` as sketched in the ticket, not in the PostClientFlow)', 'One single call to the collector; the response status and the end time are known; TargetServer with TLS and truststore; every HTTP status handled without fault. The price is a synchronous call on the consumer path (section 7).'],
+    ['D2', 'Prepare and export in the same call: step 1 JavaScript (idempotent, condition `otel.span.prepared`), step 2 ServiceCallout Ok or Error selected by `response.status.code`', 'The existing tracing shared flow already forwards the `traceparent` to the backend, so nothing has to be computed before the backend call. A second invocation, a second FlowCallout and a rewrite of the header are not needed.'],
+    ['D3', 'Span id: Apigee-generated trace uses the forwarded `parent-id` as spanId (root span); client-propagated trace creates a **new child span** of the caller span, without rewriting the `traceparent`', 'Matches the ticket for the root case. In the client-propagated case the backend spans stay children of the caller span, siblings of the Apigee span, instead of children of the Apigee span (accepted simplification).'],
     ['D4', 'Head sampling in Apigee (property set `sample.ratio`), flag `00`/`01` propagated downstream', 'The existing JS always sends flag `01`. Sampling is the main lever for collector and Tempo load.'],
     ['D5', 'Collector endpoint in an environment **TargetServer** `ts-otel-collector`, configuration in the environment **PropertySet** `otel-config`', 'No hard-coded URL (the ticket URL is DEV only), TLS and truststore managed by Apigee, kill switch without redeploying the bundle.'],
     ['D6', 'Silent fail: the ServiceCallout accepts every HTTP status of the collector (no fault on 2xx, 4xx, 5xx); `continueOnError=true` only on transport errors; 500 ms timeout; JavaScript catches its own exceptions', 'Observability must never break the API traffic. Because the call is now on the consumer path, a refused connection or a timeout must not raise a fault either.'],
@@ -107,9 +107,9 @@ add(H1('2. Need analysis'),
   P('The Jira ticket describes the requirement as follows: Apigee must send the root span; the tracing layer must be completed after the policy `FC-W3C-TraceContext` with a new shared policy "Span" that sends to the OpenTelemetry collector a `spanId`; the `parent-id` (16 hexadecimal characters) of `traceparent` `00-<trace-id>-<parent-id>-01` must be the value sent to the collector. The DEV collector is `https://logexport-dev.elsapp.local:4318`. The ticket gives a JavaScript sketch posting an OTLP/HTTP JSON body to `/v1/traces` with the resource attributes `service.name=apigee`, `service.namespace=lds`, `deployment.environment=dev`, and leaves the span attribute list open (`???`).'),
   H2('2.2 Requirements'),
   table(['ID', 'Requirement', 'Origin', 'Addressed by'], [
-    ['R1', 'The span sent by Apigee has spanId equal to the `parent-id` of the traceparent forwarded to the backend', 'Ticket', 'Phase 1, apigee-generated case (section 5.3)'],
+    ['R1', 'The span sent by Apigee has spanId equal to the `parent-id` of the traceparent forwarded to the backend', 'Ticket', 'JavaScript step, apigee-generated case (section 5.3)'],
     ['R2', 'Send the span to the OTel collector with OTLP/HTTP JSON, `POST /v1/traces`', 'Ticket', '`SC-Export-OTel-Span-Ok` / `-Error`'],
-    ['R3', 'New step placed after `FC-W3C-TraceContext`', 'Ticket', 'Pilot proxy TargetEndpoint PreFlow (section 5.8)'],
+    ['R3', 'Shared flow called from the target flow, after the tracing shared flow `FC-W3C-TraceContext` (which runs in the request flow)', 'Ticket', 'Pilot proxy TargetEndpoint PreFlow (section 5.8)'],
     ['R4', 'Resource attributes `service.name`, `service.namespace`, `deployment.environment`', 'Ticket', 'PropertySet `otel-config`, defaults `apigee`, `lds`, `environment.name`'],
     ['R5', 'Span attributes to be defined (`???` in the ticket)', 'Ticket (open)', 'Section 5.4'],
     ['R6', 'Called from the pilot proxy, generalised to the templates if results are good', 'Request', 'Sections 5.8 and 10'],
@@ -123,15 +123,15 @@ add(H1('2. Need analysis'),
   table(['#', 'Observation', 'Consequence for the new shared flow'], [
     ['O1', 'A client-supplied `traceparent` is kept as is and `flow.traceparent.source` is set to `client-propagated`.', 'The `parent-id` belongs to the caller. Exporting an Apigee span with that id would create two spans with the same id, so a new child span is created.'],
     ['O2', 'Without `traceparent`, the trace id comes from `x-b3-traceid`, then `x-cloud-trace-context`, then `system.uuid`. The parent id comes from `x-b3-spanid`, then the decimal span of `x-cloud-trace-context` converted to hex, then `messageid`. Source is `apigee-generated`.', 'Follows the ticket: this `parent-id` becomes the Apigee span id (root). When it comes from `x-cloud-trace-context` it equals the load balancer span id, which is not exported to Tempo, so there is no collision in Grafana.'],
-    ['O3', 'The flags are always `01`.', 'No sampling signal exists today. Phase 1 adds head sampling and writes `00` when a trace is not sampled.'],
-    ['O4', '`request.header.traceparent`, `tracestate` and `baggage` are written by JavaScript and read by `AM-Forward-W3C-TraceContext`.', 'Phase 1 reads the same variable and rewrites it only when needed. Whether the rewrite reaches the backend depends on when `AM-Forward` copies the header; test T3 verifies it.'],
-    ['O5', '`flow.traceparent.source` is the only integration variable.', 'It is the contract used by phase 1; no change to the existing shared flow is required.'],
+    ['O3', 'The flags are always `01`.', 'No sampling signal exists today. Head sampling is applied to the Apigee span only; the flags forwarded to the backend are not changed, so with `sample.ratio` below 1 the backend still exports its spans and the Apigee root span is missing for the unsampled traces. Keep `sample.ratio=1.0` for the pilot.'],
+    ['O4', '`request.header.traceparent`, `tracestate` and `baggage` are written by JavaScript and read by `AM-Forward-W3C-TraceContext`.', 'The shared flow only reads `request.header.traceparent` in the response flow; it writes nothing, so there is no ordering constraint with `AM-Forward`.'],
+    ['O5', '`flow.traceparent.source` is the only integration variable.', 'It is the contract used by the JavaScript step; no change to the existing shared flow is required.'],
   ], [600, 4600, 3826]),
   H2('2.4 Verified technical constraints'),
   B('A ServiceCallout is blocking: the proxy waits for the answer or for the timeout before the flow continues. A ServiceCallout does not raise a fault for an HTTP 4xx or 5xx answer, only for a transport error or timeout; `continueOnError` covers the latter (to be confirmed in T7).'),
-  B('`client.sent.end.timestamp` exists only in the PostClientFlow; elsewhere it is -1 [2]. The end time of the span is therefore `system.timestamp` read when phase 2 runs, just before the response is written to the client.'),
+  B('`client.sent.end.timestamp` exists only in the PostClientFlow; elsewhere it is -1 [2]. The end time of the span is therefore `system.timestamp` read when the ServiceCallout runs, just before the response is written to the client.'),
   B('OTLP/HTTP JSON: `traceId` and `spanId` are hex strings, enums are integers, 64-bit integers are decimal strings (numbers are also accepted when decoding) [3].'),
-  B('The TargetEndpoint response flow is not executed when the target call itself faults (connection error, timeout); no span is exported in that case unless a FaultRule of the target calls phase 2.'),
+  B('The TargetEndpoint response flow is not executed when the target call itself faults (connection error, timeout); no span is exported in that case unless a FaultRule of the target calls the shared flow.'),
   B('Tempo enforces `rate_limit_bytes`, `burst_size_bytes` and `max_bytes_per_trace` per tenant [4]; collectors are mostly stateless and scale by adding replicas behind a load balancer, with `memory_limiter` as the first processor [5].'),
 );
 
@@ -139,7 +139,7 @@ add(H1('2. Need analysis'),
 add(H1('3. Options and decision'),
   table(['Option', 'Description', 'Assessment'], [
     ['A. JavaScript `httpClient` in the response flow (ticket sketch)', 'Build the payload in JavaScript and call `httpClient.send` without waiting.', 'Hard-coded URL, no TargetServer TLS management, no truststore control, the call runs on the consumer path and is not bounded by a policy timeout. Not retained.'],
-    ['**B. ServiceCallout in the TargetEndpoint response flow (selected)**', 'JavaScript prepares variables in the request flow (phase 1); a ServiceCallout with a message template sends OTLP/HTTP JSON once, in the response flow (phase 2).', 'One call to the collector, TargetServer with TLS, timeout, every HTTP status accepted without fault. Cost: a synchronous call on the consumer path, bounded by the timeout. Two ServiceCallout variants (OK and ERROR).'],
+    ['**B. ServiceCallout in the TargetEndpoint response flow (selected)**', 'One call of the shared flow in the response flow: JavaScript prepares the variables, then a ServiceCallout with a message template sends OTLP/HTTP JSON once.', 'One call to the collector, TargetServer with TLS, timeout, every HTTP status accepted without fault. Cost: a synchronous call on the consumer path, bounded by the timeout. Two ServiceCallout variants (OK and ERROR).'],
     ['C. Export in the PostClientFlow', 'Same ServiceCallout, executed after the response was sent.', 'Zero consumer latency and the real end time, but the call to the collector would be made from a second place in the proxy. Not retained: the requirement is a single call to the collector and no PostClientFlow. It remains the fallback if the synchronous latency is not acceptable in the pilot; Traceable uses the same pattern [6].'],
     ['D. Platform-native tracing only', 'Rely on the load balancer / cloud tracing.', 'The span would not reach the Neurones collector and Grafana, which is the goal of the ticket. Not retained.'],
   ], [2300, 3000, 3726]),
@@ -155,20 +155,20 @@ add2(H1('5. Design of the shared flow'),
   policies/JS-Prepare-OTel-Span.xml        Javascript, timeLimit 200 ms, try/catch, continueOnError
   policies/SC-Export-OTel-Span-Ok.xml      ServiceCallout, status < 500
   policies/SC-Export-OTel-Span-Error.xml   ServiceCallout, status >= 500 (span status ERROR)
-  resources/jsc/JS-Prepare-OTel-Span.js    phase 1 logic (ES5, Rhino compatible)
+  resources/jsc/JS-Prepare-OTel-Span.js    span logic (ES5, Rhino compatible)
 config/otel-config.properties              PropertySet otel-config (per environment)
 config/targetserver-otel-collector.dev.json TargetServer ts-otel-collector (DEV)`),
   H2('5.2 Execution contract'),
   table(['Step', 'Condition (equalities only, no regular expression)', 'Role'], [
-    ['`JS-Prepare-OTel-Span`', '`(otel.span.prepared != "true")`', 'Phase 1, request flow. Idempotent: a second call (response flow) does nothing.'],
-    ['`SC-Export-OTel-Span-Ok`', '`(otel.span.prepared = "true") and (otel.span.sampled = "true") and (response.status.code LesserThan 500)`', 'Phase 2, response flow. A 4xx is not an error for a server span. In the request flow `response.status.code` is not set, so the condition is false.'],
-    ['`SC-Export-OTel-Span-Error`', '`(otel.span.prepared = "true") and (otel.span.sampled = "true") and (response.status.code GreaterThanOrEquals 500)`', 'Phase 2 for 5xx: span status code 2 and attribute `error.type`.'],
+    ['`JS-Prepare-OTel-Span`', '`(otel.span.prepared != "true")`', 'Step 1. Idempotent: a second call of the shared flow does nothing.'],
+    ['`SC-Export-OTel-Span-Ok`', '`(otel.span.sampled = "true") and (response.status.code LesserThan 500)`', 'Step 2 for 1xx to 4xx. A 4xx is not an error for a server span.'],
+    ['`SC-Export-OTel-Span-Error`', '`(otel.span.sampled = "true") and (response.status.code GreaterThanOrEquals 500)`', 'Step 2 for 5xx: span status code 2 and attribute `error.type`.'],
   ], [2200, 4400, 2426]),
   P('If `response.status.code` is absent, neither ServiceCallout runs: no invalid 64-bit integer is ever sent.'),
-  H2('5.3 Span identity and sampling rules (phase 1)'),
+  H2('5.3 Span identity and sampling rules'),
   table(['Case', 'spanId', 'parentSpanId', 'Sampled', 'Outbound traceparent'], [
-    ['`flow.traceparent.source = apigee-generated`', '`parent-id` of the forwarded traceparent (R1)', 'empty (root span)', 'ratio decision from the trace id (deterministic)', 'unchanged, flags rewritten to `00` if not sampled'],
-    ['`client-propagated` (or unknown)', 'new random 64-bit id', '`parent-id` received from the client', 'the caller flag decides (parent-based)', 'rewritten with the new span id'],
+    ['`flow.traceparent.source = apigee-generated`', '`parent-id` of the forwarded traceparent (R1)', 'empty (root span)', 'ratio decision from the trace id (deterministic)', 'unchanged'],
+    ['`client-propagated` (or unknown)', 'new random 64-bit id', '`parent-id` received from the client', 'the caller flag decides (parent-based)', 'unchanged'],
     ['Disabled, excluded path, invalid traceparent, all-zero ids', 'none', 'none', 'false', 'unchanged; reason in `otel.span.skip.reason`'],
   ], [2200, 1900, 1500, 1700, 1726]),
   H2('5.4 Span data model'),
@@ -178,7 +178,7 @@ config/targetserver-otel-collector.dev.json TargetServer ts-otel-collector (DEV)
     ['resource `deployment.environment`', '`dev` / ...', 'PropertySet, default `environment.name` (ticket key kept for dashboard compatibility)'],
     ['resource `apigee.organization`', 'org name', '`organization.name`'],
     ['scope', '`ld-shared-OTel-ExportSpan` 1.0.0', 'constant'],
-    ['`traceId`, `spanId`, `parentSpanId`', 'hex strings', 'phase 1'],
+    ['`traceId`, `spanId`, `parentSpanId`', 'hex strings', 'JavaScript step'],
     ['`name`', '`<VERB> <proxy.basepath>` (low cardinality)', '`request.verb`, `proxy.basepath`'],
     ['`kind`', '2 (SERVER)', 'constant'],
     ['`startTimeUnixNano`', 'ms + `000000`', '`client.received.start.timestamp`'],
@@ -187,9 +187,9 @@ config/targetserver-otel-collector.dev.json TargetServer ts-otel-collector (DEV)
     ['`http.response.status_code`', 'int', '`response.status.code`'],
     ['`apigee.proxy.name`, `apigee.proxy.revision`, `apigee.messageid`, `apigee.traceparent.source`', 'strings', 'Apigee variables; `messageid` lets operators join a trace with the Apigee debug session'],
     ['status', 'code 2 for 5xx only, plus `error.type`', 'ERROR variant'],
-    ['extra attributes', 'optional', 'PropertySet `extra.attributes` = `name|variable,...` (request-phase variables, for example `client.address|client.ip`)'],
+    ['extra attributes', 'optional', 'PropertySet `extra.attributes` = `name|variable,...` (variables available in the response flow, for example `client.address|client.ip`)'],
   ], [3000, 2600, 3426]),
-  P('Every dynamic string is JSON-escaped and truncated to 256 characters in phase 1, so a hostile path cannot break the payload (check S7).'),
+  P('Every dynamic string is JSON-escaped and truncated to 256 characters in the JavaScript step, so a hostile path cannot break the payload (check S7).'),
   H2('5.5 Configuration'),
   table(['Object', 'Key / content', 'Notes'], [
     ['PropertySet `otel-config`', '`enabled` (kill switch), `sample.ratio` (0 to 1), `exclude.paths` (exact match on `proxy.pathsuffix`), `service.name`, `service.namespace`, `deployment.environment`, `extra.attributes`', 'One per environment. Defaults are coded in the JavaScript, so the shared flow also works without it.'],
@@ -197,9 +197,9 @@ config/targetserver-otel-collector.dev.json TargetServer ts-otel-collector (DEV)
     ['ServiceCallout', '`Timeout` 500 ms, `Path` `/v1/traces`, TargetServer `ts-otel-collector`, `IgnoreUnresolvedVariables=true`, `continueOnError=true` (transport errors)', 'Message template with `@var#` delimiters because the JSON contains braces.'],
   ], [2300, 4200, 2526]),
   H2('5.6 Error handling and isolation'),
-  B('Phase 1 never raises: the whole script is in a try/catch and the default state is `otel.span.sampled=false`.'),
-  B('Phase 2 is the only call to the collector. Every HTTP status returned by it (2xx, 4xx, 5xx) is accepted by the ServiceCallout and raises no fault. Transport errors (connection refused, timeout 500 ms) are absorbed by `continueOnError=true` on the ServiceCallout, the FlowCallout and the JavaScript policy, so the flow always continues. One span is lost, the consumer receives its normal answer, delayed by at most the timeout. To be confirmed in test T7.'),
-  B('The shared flow runs in the TargetEndpoint, so a request rejected earlier (authentication, quota, spike arrest in the ProxyEndpoint) or a target call that faults produces no span (`otel.span.sampled` is not set or phase 2 is not reached). To trace them, also call phase 1 in the ProxyEndpoint PreFlow and phase 2 in a target FaultRule; phase 1 is idempotent.'),
+  B('The JavaScript step never raises: the whole script is in a try/catch and the default state is `otel.span.sampled=false`.'),
+  B('The ServiceCallout is the only call to the collector. Every HTTP status returned by it (2xx, 4xx, 5xx) is accepted and raises no fault. Transport errors (connection refused, timeout 500 ms) are absorbed by `continueOnError=true` on the ServiceCallout, the FlowCallout and the JavaScript policy, so the flow always continues. One span is lost, the consumer receives its normal answer, delayed by at most the timeout. To be confirmed in test T7.'),
+  B('The shared flow runs in the TargetEndpoint response flow, so a request rejected earlier (authentication, quota, spike arrest in the ProxyEndpoint) or a target call that faults produces no span. To trace them, also call the shared flow from the ProxyEndpoint response flow and from a target FaultRule; the JavaScript step is idempotent.'),
   H2('5.7 Security and privacy'),
   B('TLS to the collector with a dedicated truststore reference; hostname verification stays enabled. The certificate SAN must match `logexport-dev.elsapp.local`.'),
   B('No client IP, user, token or query string is exported by default. Adding `client.address` is an explicit opt-in through `extra.attributes` because an IP address is personal data.'),
@@ -213,16 +213,13 @@ config/targetserver-otel-collector.dev.json TargetServer ts-otel-collector (DEV)
 <!-- TargetEndpoint -->
 <PreFlow name="PreFlow">
   <Request>
-    <Step><Name>FC-W3C-TraceContext</Name></Step>
-    <Step><Name>FC-OTel-ExportSpan</Name></Step>     <!-- phase 1 -->
+    <Step><Name>FC-W3C-TraceContext</Name></Step>    <!-- existing -->
   </Request>
-</PreFlow>
-<PostFlow name="PostFlow">
   <Response>
-    <Step><Name>FC-OTel-ExportSpan</Name></Step>     <!-- phase 2 -->
+    <Step><Name>FC-OTel-ExportSpan</Name></Step>     <!-- prepare + export -->
   </Response>
-</PostFlow>`),
-  P('Generalisation: the two `Step` elements (TargetEndpoint request and response flows) and the `FC-OTel-ExportSpan` policy are added to the proxy template; the shared flow, PropertySet and TargetServer are deployed once per environment. The ProxyEndpoint is not modified.'),
+</PreFlow>`),
+  P('Generalisation: the `FC-OTel-ExportSpan` policy and its single `Step` (TargetEndpoint response flow) are added to the proxy template; the shared flow, PropertySet and TargetServer are deployed once per environment. The ProxyEndpoint is not modified.'),
 );
 
 // ---- 6 .. 12
@@ -246,9 +243,9 @@ addT(H1('6. Guidelines and best practices'),
   H1('7. Latency evaluation'),
   H2('7.1 Where latency can appear'),
   table(['Segment', 'Impact on the consumer', 'Estimate / measurement'], [
-    ['Phase 1, JavaScript in the request flow', 'Yes, small and constant', 'V8 micro-benchmark: 0.40 ms per call including the creation of a fresh JavaScript context for each call, so an upper bound for the logic itself. The Apigee Rhino cost must be measured in the pilot (T11).'],
-    ['Header rewrite, variable assignments', 'Negligible', 'In-memory.'],
-    ['Phase 2, ServiceCallout to the collector', '**Yes**: synchronous, round trip to the collector plus TLS on new connections', 'Local benchmark: mean 0.07 ms and p99 12 ms at 50 connections on loopback; the real value on the Apigee to collector path is measured in the pilot (T3). Worst case: the 500 ms timeout.'],
+    ['Step 1, JavaScript in the response flow', 'Yes, small and constant', 'V8 micro-benchmark: 0.40 ms per call including the creation of a fresh JavaScript context for each call, so an upper bound for the logic itself. The Apigee Rhino cost must be measured in the pilot (T11).'],
+    ['Variable assignments', 'Negligible', 'In-memory.'],
+    ['Step 2, ServiceCallout to the collector', '**Yes**: synchronous, round trip to the collector plus TLS on new connections', 'Local benchmark: mean 0.07 ms and p99 12 ms at 50 connections on loopback; the real value on the Apigee to collector path is measured in the pilot (T3). Worst case: the 500 ms timeout.'],
     ['Collector receive', 'None', 'Local benchmark: mean 0.07 ms at one connection, p99 12 ms at 50 concurrent connections (section 7.2).'],
     ['Collector to Tempo, Tempo to Grafana', 'None', 'Asynchronous batch export every 2 s or 8192 spans; a trace is searchable after the batch and ingestion delay (seconds).'],
   ], [2600, 2200, 4226]),
@@ -306,7 +303,7 @@ addT(H1('6. Guidelines and best practices'),
   H2('9.1 Offline tests (executed)'),
   P('`tests/run-sharedflow-tests.js` executes the JavaScript with a mocked Apigee context, evaluates the real step conditions of `default.xml`, expands the real ServiceCallout payload templates and posts the results to a real collector. **30 of 30 checks passed**.'),
   table(['Area', 'Checks'], [
-    ['Identity', 'Root span id equals the forwarded parent-id; child span for client-propagated; traceparent rewrite; flags `00` when not sampled'],
+    ['Identity', 'Root span id equals the forwarded parent-id; child span for client-propagated; traceparent never rewritten'],
     ['Selection', 'Kill switch, excluded path, invalid traceparent, all-zero ids, idempotence, caller flag `00` honoured'],
     ['Sampling', 'Ratio 0.1 over 20,000 random trace ids gave 10.3 percent'],
     ['Payload', 'Nanosecond timestamps, span name, kind, status 2 for 503 only, 404 stays OK, no export without status code, hostile input stays valid JSON and is capped at 256 characters, optional attributes'],
@@ -314,14 +311,14 @@ addT(H1('6. Guidelines and best practices'),
   ], [1800, 7226]),
   H2('9.2 Pilot tests on Apigee X (to execute)'),
   table(['ID', 'Test', 'Expected'], [
-    ['T1', 'Import and deploy the shared flow; call it twice from the TargetEndpoint (request and response flows)', 'Phase 1 runs only in the request flow, phase 2 only in the response flow, exactly one POST reaches the collector per sampled request'],
+    ['T1', 'Import and deploy the shared flow; call it once from the TargetEndpoint response flow', 'Accepted although the bundle contains a JavaScript policy; exactly one POST reaches the collector per sampled request'],
     ['T2', 'Request without traceparent', 'One root span in Tempo; backend spans are its children'],
-    ['T3', 'Request with a client traceparent', 'Child span; the backend receives the new span id (confirms the order with `AM-Forward-W3C-TraceContext`)'],
+    ['T3', 'Request with a client traceparent and request without one', 'Backend receives the traceparent unchanged; Apigee span is the root (generated) or a child of the caller span (propagated); measure the added latency'],
     ['T4', 'Backend returns 503 / 404', 'Span status ERROR for 503; no error for 404'],
     ['T5', 'Health check path', 'No span'],
     ['T6', 'Collector unreachable (refused)', 'Consumer unaffected, export skipped, reason visible in debug'],
     ['T7', 'Collector black-holed (packets dropped) and collector answering 4xx / 5xx', 'Consumer receives its normal answer, no fault, added latency bounded by 500 ms; measure the in-flight calls and the message processor impact'],
-    ['T13', 'Request rejected before the TargetEndpoint (authentication, quota) or target call in fault', 'No span, consumer response unchanged; decide whether to add phase 1 in the ProxyEndpoint PreFlow and phase 2 in a target FaultRule'],
+    ['T13', 'Request rejected before the TargetEndpoint (authentication, quota) or target call in fault', 'No span, consumer response unchanged; decide whether to also call the shared flow in the ProxyEndpoint response flow and a target FaultRule'],
     ['T8', '`sample.ratio=0.1`', 'About 10 percent of traces; downstream flags `00` otherwise'],
     ['T9', '`enabled=false`', 'No span after property set propagation; measure the propagation delay'],
     ['T10', 'TLS: truststore, hostname, certificate expiry', 'Handshake succeeds; failure mode understood'],
@@ -331,12 +328,12 @@ addT(H1('6. Guidelines and best practices'),
 
   H1('10. Risks and open points'),
   table(['#', 'Risk / open point', 'Mitigation or owner'], [
-    ['1', 'Two invocations of one mixed JavaScript / ServiceCallout shared flow with conditions on `otel.span.prepared` and `response.status.code` behave as designed in the target request and response flows (not yet tested on this organisation)', 'T1 first. Fallback: two shared flows.'],
+    ['1', 'A mixed JavaScript / ServiceCallout shared flow with conditions on `otel.span.prepared`, `otel.span.sampled` and `response.status.code` behaves as designed in the target response flow (not yet tested on this organisation)', 'T1 first. Fallback: two shared flows.'],
     ['2', 'Private name `logexport-dev.elsapp.local` must be resolvable and routable from Apigee X (private DNS zone or forwarding, PSC or peering); a `.local` name is also prone to resolver conflicts', 'Network team. Alternative: an internal DNS name under a corporate domain.'],
     ['3', 'Collector authentication and per-sender rate limits unknown', 'Neurones; section 5.7.'],
     ['4', 'Black-holed collector multiplies in-flight calls (section 7.3)', 'Sampling, kill switch, fail-fast load balancer, alert; T7.'],
     ['5', 'The collector certificate CA must be in an Apigee truststore, with expiry monitoring', 'Platform team; T10.'],
-    ['6', 'Rewriting `request.header.traceparent` after `AM-Forward-W3C-TraceContext` may not reach the backend', 'T3. Fix: re-run `AM-Forward-W3C-TraceContext` after phase 1 or move the logic into the existing shared flow in its next revision.'],
+    ['6', 'With `sample.ratio` below 1 the backend keeps exporting its spans (flags `01`) while the Apigee span is dropped', 'Keep `sample.ratio=1.0` for the pilot; for lower ratios let the existing tracing shared flow write the flags.'],
     ['7', 'Millisecond precision of Apigee timestamps (nanosecond fields end with `000000`)', 'Accepted; sub-millisecond ordering is not needed for an API gateway span.'],
     ['8', 'Backends that do not propagate or export spans produce a single-span trace', 'Expected; the Apigee span still gives latency and status per proxy.'],
     ['9', 'Target environment endpoints (test, pre-production, production) and Tempo tenant limits not provided', 'Platform team before the generalisation.'],
@@ -346,7 +343,7 @@ addT(H1('6. Guidelines and best practices'),
   N('Run the pilot tests T1 to T12 on the pilot proxy and record the results against section 7.4.'),
   N('Decide the open points of section 10 (authentication, DNS, production sampling ratio).'),
   N('Create the PropertySet and TargetServer in each environment with the same names.'),
-  N('Add `FC-OTel-ExportSpan` and the two steps (TargetEndpoint request flow after `FC-W3C-TraceContext`, TargetEndpoint response flow) to the proxy template; version the shared flow (`ld-shared-OTel-ExportSpan` 1.0.0).'),
+  N('Add the `FC-OTel-ExportSpan` policy and its single step (TargetEndpoint response flow) to the proxy template; version the shared flow (`ld-shared-OTel-ExportSpan` 1.0.0).'),
   N('Roll out per proxy with sampling at 0.1 in production, then review collector and Tempo metrics before raising it.'),
 
   H1('12. Deliverables and deployment'),
@@ -385,8 +382,8 @@ const pageP = { page: { size: { width: 11906, height: 16838 }, margin: { top: 12
 const archSec = diagSec('4. Target architecture and sequence', [
   P('Figure 1 shows the components and the telemetry path. Figures 2 and 3 show the sequence; the numbering is the same in the draw.io, SVG and Mermaid files.'),
   img(IMG + 'arch.png', 10.2), CAP('Figure 1 - Target architecture (SVG and editable draw.io source delivered in diagrams/).')]);
-const seq1 = diagSec('4.1 Sequence diagram (1/2) - request and backend call', [img(IMG + 'seq_p1.png', 10.2), CAP('Figure 2 - Phases 1 and 2: request, prepare, backend call.')]);
-const seq2 = diagSec('4.2 Sequence diagram (2/2) - export and visualisation', [img(IMG + 'seq_p2.png', 10.2), CAP('Figure 3 - Phases 3 to 5: single export call in the response flow, response to the client, batch, Tempo and Grafana.')]);
+const seq1 = diagSec('4.1 Sequence diagram (1/2) - request and backend call', [img(IMG + 'seq_p1.png', 10.2), CAP('Figure 2 - Phases 1 and 2: request and backend call.')]);
+const seq2 = diagSec('4.2 Sequence diagram (2/2) - export and visualisation', [img(IMG + 'seq_p2.png', 10.2), CAP('Figure 3 - Phases 3 to 5: prepare and single export call in the response flow, response to the client, batch, Tempo and Grafana.')]);
 
 const doc = new Document({
   creator: 'Computer', title: 'Apigee X observability - root span export to the OpenTelemetry collector',

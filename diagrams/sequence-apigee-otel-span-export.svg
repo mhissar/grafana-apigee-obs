@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1740" height="1364" viewBox="0 0 1740 1364" font-family="Roboto, 'Google Sans', Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1740" height="1212" viewBox="0 0 1740 1212" font-family="Roboto, 'Google Sans', Arial, sans-serif">
 <title>Apigee X to Grafana - span export sequence</title>
 <defs><filter id="sh" x="-5%" y="-5%" width="115%" height="125%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#3C4043" flood-opacity="0.18"/></filter><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
-<rect width="1740" height="1364" fill="#FFFFFF"/>
+<rect width="1740" height="1212" fill="#FFFFFF"/>
 <text text-anchor="start" font-size="22" fill="#202124" font-weight="700"><tspan x="40" y="44.0">Apigee X observability - root span export to the OpenTelemetry collector</tspan></text>
 <text text-anchor="start" font-size="13" fill="#5F6368"><tspan x="40" y="68.0">Sequence diagram - nominal flow. Numbers match the architecture document. Green = new component, dashed arrows = responses.</tspan></text>
-<polyline points="150,154 150,1344" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<polyline points="355,154 355,1344" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<polyline points="560,154 560,1344" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<polyline points="765,154 765,1344" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<polyline points="970,154 970,1344" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<polyline points="1175,154 1175,1344" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<polyline points="1380,154 1380,1344" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<polyline points="1585,154 1585,1344" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<polyline points="150,154 150,1192" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<polyline points="355,154 355,1192" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<polyline points="560,154 560,1192" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<polyline points="765,154 765,1192" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<polyline points="970,154 970,1192" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<polyline points="1175,154 1175,1192" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<polyline points="1380,154 1380,1192" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<polyline points="1585,154 1585,1192" fill="none" stroke="#BDC1C6" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="6 4"/>
 <rect x="62" y="92" width="176" height="62" rx="12" fill="#5F6368" stroke="#5F6368" stroke-width="1.5" filter="url(#sh)"/>
 <text x="150.0" text-anchor="middle" font-size="13" fill="#FFFFFF" font-weight="700"><tspan x="150.0" y="119.0">Client app</tspan><tspan x="150.0" y="136.1">consumer</tspan></text>
 <rect x="267" y="92" width="176" height="62" rx="12" fill="#4285F4" stroke="#4285F4" stroke-width="1.5" filter="url(#sh)"/>
@@ -38,44 +38,38 @@
 <text text-anchor="middle" font-size="12" fill="#202124"><tspan x="457.5" y="282.0">2  FlowCallout ld-shared-W3C-TraceContext</tspan></text>
 <polyline points="556,342 359,342" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
 <text text-anchor="middle" font-size="12" fill="#202124"><tspan x="457.5" y="328.0">3  request.header.traceparent / tracestate / baggage</tspan></text>
-<polyline points="359,388 761,388" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="560.0" y="374.0">4  FlowCallout ld-shared-OTel-ExportSpan  (phase 1 : PREPARE, no collector call)</tspan></text>
-<rect x="675" y="418" width="590" height="46" rx="6" fill="#FFF8E1" stroke="#F9AB00" stroke-width="1.2"/>
-<text x="970.0" text-anchor="middle" font-size="11.5" fill="#3C4043"><tspan x="970.0" y="437.4">JS-Prepare-OTel-Span : validate traceparent, choose spanId / parentSpanId, apply sampling + path exclusions,</tspan><tspan x="970.0" y="452.6">pre-escape attributes into otel.* flow variables.  Never fails the proxy (try/catch).</tspan></text>
-<polyline points="761,494 359,494" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="560.0" y="480.0">5  otel.* variables  (traceparent rewritten if client-propagated)</tspan></text>
-<rect x="24" y="524" width="1692" height="24" rx="6" fill="#E4F7FB" stroke="#E4F7FB" stroke-width="0"/>
-<text text-anchor="start" font-size="13" fill="#202124" font-weight="700"><tspan x="36" y="541.0">2  Backend call</tspan></text>
-<polyline points="359,586 966,586" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="662.5" y="572.0">6  Request + traceparent  00-{traceId}-{spanId}-{flags}</tspan></text>
-<polyline points="966,632 359,632" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="662.5" y="618.0">7  Response</tspan></text>
-<rect x="24" y="662" width="1692" height="24" rx="6" fill="#FEF7E0" stroke="#FEF7E0" stroke-width="0"/>
-<text text-anchor="start" font-size="13" fill="#202124" font-weight="700"><tspan x="36" y="679.0">3  TargetEndpoint PostFlow (response)  -  the single call to the collector</tspan></text>
-<polyline points="359,724 761,724" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="560.0" y="710.0">8  FlowCallout ld-shared-OTel-ExportSpan  (phase 2 : EXPORT)</tspan></text>
-<rect x="675" y="754" width="590" height="46" rx="6" fill="#FFF8E1" stroke="#F9AB00" stroke-width="1.2"/>
-<text x="970.0" text-anchor="middle" font-size="11.5" fill="#3C4043"><tspan x="970.0" y="773.4">SC-Export-OTel-Span-Ok (status &lt; 500) or -Error (&gt;= 500) : OTLP/HTTP JSON built by message template,</tspan><tspan x="970.0" y="788.6">endTimeUnixNano = system.timestamp. ServiceCallout via TargetServer ts-otel-collector, timeout 500 ms.</tspan></text>
-<polyline points="769,830 1171,830" fill="none" stroke="#B06000" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="970.0" y="816.0">9  POST /v1/traces  (OTLP/HTTP JSON, 1 span, ~1.6 KB)</tspan></text>
-<polyline points="1171,876 769,876" fill="none" stroke="#B06000" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="970.0" y="862.0">10  any HTTP status accepted  (200 {} expected)</tspan></text>
-<polyline points="761,922 359,922" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="560.0" y="908.0">11  flow continues  (never in fault because of the shared flow)</tspan></text>
-<polyline points="974,968 1171,968" fill="none" stroke="#0B8043" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="1072.5" y="954.0">A  backend span(s), parent = {spanId}   (OTLP from backend instrumentation)</tspan></text>
-<rect x="24" y="998" width="1692" height="24" rx="6" fill="#E6F4EA" stroke="#E6F4EA" stroke-width="0"/>
-<text text-anchor="start" font-size="13" fill="#202124" font-weight="700"><tspan x="36" y="1015.0">4  Response to the client</tspan></text>
-<polyline points="351,1060 154,1060" fill="none" stroke="#188038" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="252.5" y="1046.0">12  Response</tspan></text>
-<rect x="24" y="1090" width="1692" height="24" rx="6" fill="#FCE8E6" stroke="#FCE8E6" stroke-width="0"/>
-<text text-anchor="start" font-size="13" fill="#202124" font-weight="700"><tspan x="36" y="1107.0">5  Batch, store and visualise</tspan></text>
-<polyline points="1179,1152 1376,1152" fill="none" stroke="#B06000" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="1277.5" y="1138.0">13  batch OTLP export  (8192 spans or 2 s)</tspan></text>
-<polyline points="1581,1198 1384,1198" fill="none" stroke="#C5221F" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="1482.5" y="1184.0">14  TraceQL / trace by ID</tspan></text>
-<polyline points="1384,1244 1581,1244" fill="none" stroke="#C5221F" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
-<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="1482.5" y="1230.0">15  complete trace : Apigee root span + backend spans</tspan></text>
-<rect x="24" y="1278" width="1692" height="62" rx="8" fill="#F8F9FA" stroke="#DADCE0" stroke-width="1.2"/>
-<text x="870.0" text-anchor="middle" font-size="12" fill="#3C4043"><tspan x="870.0" y="1305.3">Failure mode  -  collector down or slow : the call is bounded by the 500 ms timeout and by continueOnError=true, one span is lost and the response is delayed by at most 500 ms.</tspan><tspan x="870.0" y="1321.1">Any HTTP status from the collector is accepted without fault.  Capacity levers : sampling ratio (property set), kill switch, collector horizontal scaling, Tempo rate limits.</tspan></text>
+<rect x="24" y="372" width="1692" height="24" rx="6" fill="#E4F7FB" stroke="#E4F7FB" stroke-width="0"/>
+<text text-anchor="start" font-size="13" fill="#202124" font-weight="700"><tspan x="36" y="389.0">2  Backend call</tspan></text>
+<polyline points="359,434 966,434" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="662.5" y="420.0">4  Request + traceparent  00-{traceId}-{spanId}-{flags}</tspan></text>
+<polyline points="966,480 359,480" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="662.5" y="466.0">5  Response</tspan></text>
+<rect x="24" y="510" width="1692" height="24" rx="6" fill="#FEF7E0" stroke="#FEF7E0" stroke-width="0"/>
+<text text-anchor="start" font-size="13" fill="#202124" font-weight="700"><tspan x="36" y="527.0">3  TargetEndpoint PreFlow (response)  -  one FlowCallout, one call to the collector</tspan></text>
+<polyline points="359,572 761,572" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="560.0" y="558.0">6  FlowCallout ld-shared-OTel-ExportSpan</tspan></text>
+<rect x="675" y="602" width="590" height="46" rx="6" fill="#FFF8E1" stroke="#F9AB00" stroke-width="1.2"/>
+<text x="970.0" text-anchor="middle" font-size="11.5" fill="#3C4043"><tspan x="970.0" y="621.4">JS-Prepare-OTel-Span : validate traceparent, spanId / parentSpanId, sampling + path exclusions, pre-escape attributes.</tspan><tspan x="970.0" y="636.6">SC-Export-OTel-Span-Ok (status &lt; 500) or -Error (&gt;= 500) : OTLP/HTTP JSON by message template, ServiceCallout via TargetServer, timeout 500 ms.</tspan></text>
+<polyline points="769,678 1171,678" fill="none" stroke="#B06000" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="970.0" y="664.0">7  POST /v1/traces  (OTLP/HTTP JSON, 1 span, ~1.6 KB)</tspan></text>
+<polyline points="1171,724 769,724" fill="none" stroke="#B06000" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="970.0" y="710.0">8  any HTTP status accepted  (200 {} expected)</tspan></text>
+<polyline points="761,770 359,770" fill="none" stroke="#3C4043" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="560.0" y="756.0">9  flow continues  (never in fault because of the shared flow)</tspan></text>
+<polyline points="974,816 1171,816" fill="none" stroke="#0B8043" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="1072.5" y="802.0">A  backend span(s), parent = {spanId}   (OTLP from backend instrumentation)</tspan></text>
+<rect x="24" y="846" width="1692" height="24" rx="6" fill="#E6F4EA" stroke="#E6F4EA" stroke-width="0"/>
+<text text-anchor="start" font-size="13" fill="#202124" font-weight="700"><tspan x="36" y="863.0">4  Response to the client</tspan></text>
+<polyline points="351,908 154,908" fill="none" stroke="#188038" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="252.5" y="894.0">10  Response</tspan></text>
+<rect x="24" y="938" width="1692" height="24" rx="6" fill="#FCE8E6" stroke="#FCE8E6" stroke-width="0"/>
+<text text-anchor="start" font-size="13" fill="#202124" font-weight="700"><tspan x="36" y="955.0">5  Batch, store and visualise</tspan></text>
+<polyline points="1179,1000 1376,1000" fill="none" stroke="#B06000" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="1277.5" y="986.0">11  batch OTLP export  (8192 spans or 2 s)</tspan></text>
+<polyline points="1581,1046 1384,1046" fill="none" stroke="#C5221F" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="1482.5" y="1032.0">12  TraceQL / trace by ID</tspan></text>
+<polyline points="1384,1092 1581,1092" fill="none" stroke="#C5221F" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<text text-anchor="middle" font-size="12" fill="#202124"><tspan x="1482.5" y="1078.0">13  complete trace : Apigee root span + backend spans</tspan></text>
+<rect x="24" y="1126" width="1692" height="62" rx="8" fill="#F8F9FA" stroke="#DADCE0" stroke-width="1.2"/>
+<text x="870.0" text-anchor="middle" font-size="12" fill="#3C4043"><tspan x="870.0" y="1153.3">Failure mode  -  collector down or slow : the call is bounded by the 500 ms timeout and by continueOnError=true, one span is lost and the response is delayed by at most 500 ms.</tspan><tspan x="870.0" y="1169.1">Any HTTP status from the collector is accepted without fault.  Capacity levers : sampling ratio (property set), kill switch, collector horizontal scaling, Tempo rate limits.</tspan></text>
 </svg>
