@@ -41,32 +41,33 @@ def note(x0, x1, text, h, fill="#FFF8E1", stroke="#F9AB00"):
     s.rect(x0, y, x1 - x0, h, fill, stroke, text, 11.5, False, "#3C4043", 6, 1.2)
     y += h + 14
 
-band("1  Request  -  TargetEndpoint PreFlow", "#E8F0FE")
+band("1  Request  -  TargetEndpoint PreFlow (request)", "#E8F0FE")
 msg(0, 1, "1  HTTPS request  (traceparent optional)")
 msg(1, 2, "2  FlowCallout ld-shared-W3C-TraceContext")
 msg(2, 1, "3  request.header.traceparent / tracestate / baggage", True)
-msg(1, 3, "4  FlowCallout ld-shared-OTel-ExportSpan  (phase 1 : PREPARE)")
+msg(1, 3, "4  FlowCallout ld-shared-OTel-ExportSpan  (phase 1 : PREPARE, no collector call)")
 note(X[3] - 90, X[5] + 90, "JS-Prepare-OTel-Span : validate traceparent, choose spanId / parentSpanId, apply sampling + path exclusions,\npre-escape attributes into otel.* flow variables.  Never fails the proxy (try/catch).", 46)
 msg(3, 1, "5  otel.* variables  (traceparent rewritten if client-propagated)", True)
 band("2  Backend call", "#E4F7FB")
 msg(1, 4, "6  Request + traceparent  00-{traceId}-{spanId}-{flags}", lines=1)
 msg(4, 1, "7  Response", True)
-band("3  Response to the client", "#E6F4EA")
-msg(1, 0, "8  Response  -  nothing added to the consumer latency", True, "#188038")
-band("4  PostClientFlow  -  export, executed AFTER the client received the response", "#FEF7E0")
-msg(1, 3, "9  FlowCallout ld-shared-OTel-ExportSpan  (phase 2 : EXPORT)")
-note(X[3] - 90, X[5] + 90, "SC-Export-OTel-Span-Ok (status < 500) or -Error (>= 500) : OTLP/HTTP JSON built by message template,\nendTimeUnixNano = client.sent.end.timestamp. Only FlowCallout / MessageLogging / ServiceCallout are allowed here.", 46)
-msg(3, 5, "10  POST /v1/traces  (OTLP/HTTP JSON, 1 span, ~1.6 KB, timeout 2 s)", lines=1, color="#B06000")
-msg(5, 3, "11  any HTTP status accepted  (200 {} expected)", True, "#B06000")
+band("3  TargetEndpoint PostFlow (response)  -  the single call to the collector", "#FEF7E0")
+msg(1, 3, "8  FlowCallout ld-shared-OTel-ExportSpan  (phase 2 : EXPORT)")
+note(X[3] - 90, X[5] + 90, "SC-Export-OTel-Span-Ok (status < 500) or -Error (>= 500) : OTLP/HTTP JSON built by message template,\nendTimeUnixNano = system.timestamp. ServiceCallout via TargetServer ts-otel-collector, timeout 500 ms.", 46)
+msg(3, 5, "9  POST /v1/traces  (OTLP/HTTP JSON, 1 span, ~1.6 KB)", lines=1, color="#B06000")
+msg(5, 3, "10  any HTTP status accepted  (200 {} expected)", True, "#B06000")
+msg(3, 1, "11  flow continues  (never in fault because of the shared flow)", True)
 msg(4, 5, "A  backend span(s), parent = {spanId}   (OTLP from backend instrumentation)", color="#0B8043")
+band("4  Response to the client", "#E6F4EA")
+msg(1, 0, "12  Response", True, "#188038")
 band("5  Batch, store and visualise", "#FCE8E6")
-msg(5, 6, "12  batch OTLP export  (8192 spans or 2 s)", color="#B06000")
-msg(7, 6, "13  TraceQL / trace by ID", color="#C5221F")
-msg(6, 7, "14  complete trace : Apigee root span + backend spans", True, "#C5221F")
+msg(5, 6, "13  batch OTLP export  (8192 spans or 2 s)", color="#B06000")
+msg(7, 6, "14  TraceQL / trace by ID", color="#C5221F")
+msg(6, 7, "15  complete trace : Apigee root span + backend spans", True, "#C5221F")
 y += 4
 s.rect(24, y, W - 48, 62, "#F8F9FA", "#DADCE0",
-       "Failure mode  -  collector down or slow : the ServiceCallout times out after 2 s in the PostClientFlow, the transport error is raised after the response was sent (PostClientFlow), one span is lost,\n"
-       "the consumer is never impacted. Any HTTP status returned by the collector is accepted, no fault.  Capacity levers : sampling ratio (property set), kill switch, collector horizontal scaling, Tempo rate limits.", 12, False, "#3C4043", 8, 1.2)
+       "Failure mode  -  collector down or slow : the call is bounded by the 500 ms timeout and by continueOnError=true, one span is lost and the response is delayed by at most 500 ms.\n"
+       "Any HTTP status from the collector is accepted without fault.  Capacity levers : sampling ratio (property set), kill switch, collector horizontal scaling, Tempo rate limits.", 12, False, "#3C4043", 8, 1.2)
 s.h = int(y + 62 + 24)
 # trim lifelines to final height
 for k, (kind, a) in enumerate(s.items):

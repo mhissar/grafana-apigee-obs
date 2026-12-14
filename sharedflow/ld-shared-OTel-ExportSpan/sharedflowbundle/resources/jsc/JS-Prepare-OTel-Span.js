@@ -2,7 +2,7 @@
  * OTel Span - SharedFlow ld-shared-OTel-ExportSpan (phase 1 : PREPARE)
  *
  * Executed in the TargetEndpoint PreFlow (request), AFTER FC-W3C-TraceContext.
- * Never executed in the PostClientFlow (JavaScript policies are not allowed there).
+ * Never calls the collector: the export is done by SC-Export-OTel-Span-* in the TargetEndpoint response flow.
  *
  * Responsabilites :
  *   1. Lire le traceparent produit par ld-shared-W3C-TraceContext (request.header.traceparent)

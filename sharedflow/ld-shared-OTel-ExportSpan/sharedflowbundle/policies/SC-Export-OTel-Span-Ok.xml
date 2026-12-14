@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <!--
-  Phase 2 (EXPORT) - executed ONLY in the proxy PostClientFlow, i.e. after the response was
-  fully sent to the client => zero latency added for the consumer.
-  Only FlowCallout / MessageLogging / ServiceCallout are allowed in a PostClientFlow, hence:
-    - no JavaScript here: every dynamic value was pre-computed by JS-Prepare-OTel-Span
+  Phase 2 (EXPORT) - the single call to the collector, executed in the TargetEndpoint response flow.
+  Every HTTP status returned by the collector is accepted (a ServiceCallout does not fault on 4xx/5xx).
+  continueOnError=true covers the transport errors only (connection refused, timeout): the consumer
+  must never see a fault caused by the observability call.
+    - no JavaScript here: every dynamic value was pre-computed by JS-Prepare-OTel-Span (request flow)
     - OTLP/HTTP JSON payload built with an Apigee message template ("@var#")
-    - end time = client.sent.end.timestamp (only known in the PostClientFlow)
+    - end time = system.timestamp (moment of the export)
   Variant: OK  : response.status.code < 500 (span status unset)
 -->
-<ServiceCallout enabled="true" name="SC-Export-OTel-Span-Ok">
+<ServiceCallout continueOnError="true" enabled="true" name="SC-Export-OTel-Span-Ok">
   <DisplayName>SC-Export-OTel-Span-Ok</DisplayName>
   <Request clearPayload="true" variable="otel.export.request">
     <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
@@ -36,7 +37,7 @@
         "name": "@otel.span.name#",
         "kind": 2,
         "startTimeUnixNano": "@otel.span.start.ns#",
-        "endTimeUnixNano": "@client.sent.end.timestamp#000000",
+        "endTimeUnixNano": "@system.timestamp#000000",
         "attributes": [
           { "key": "http.request.method",       "value": { "stringValue": "@otel.attr.method#" } },
           { "key": "http.route",                "value": { "stringValue": "@otel.attr.route#" } },
@@ -54,7 +55,7 @@
     </Set>
   </Request>
   <Response>otel.export.response</Response>
-  <Timeout>2000</Timeout>
+  <Timeout>500</Timeout>
   <HTTPTargetConnection>
     <LoadBalancer>
       <Server name="ts-otel-collector"/>

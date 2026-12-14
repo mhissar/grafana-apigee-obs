@@ -14,7 +14,7 @@ sequenceDiagram
     C->>A: HTTPS request (traceparent optional)
     A->>S1: FlowCallout ld-shared-W3C-TraceContext
     S1-->>A: request.header.traceparent / tracestate / baggage
-    A->>S2: FlowCallout ld-shared-OTel-ExportSpan (phase 1 PREPARE)
+    A->>S2: FlowCallout ld-shared-OTel-ExportSpan (phase 1 PREPARE, no collector call)
     Note over S2: JS-Prepare-OTel-Span validates traceparent, chooses spanId and parentSpanId, applies sampling and exclusions, pre-escapes attributes into otel.* variables
     S2-->>A: otel.* variables (traceparent rewritten if client-propagated)
     end
@@ -25,18 +25,19 @@ sequenceDiagram
     B-->>A: Response
     end
 
-    rect rgb(230, 244, 234)
-    Note over C,A: 3 - Response to the client
-    A-->>C: Response (no added latency)
+    rect rgb(254, 247, 224)
+    Note over A,O: 3 - TargetEndpoint PostFlow (response), the single call to the collector
+    A->>S2: FlowCallout ld-shared-OTel-ExportSpan (phase 2 EXPORT)
+    Note over S2: SC-Export-OTel-Span-Ok (status below 500) or SC-Export-OTel-Span-Error (500 and above), ServiceCallout via TargetServer, timeout 500 ms
+    S2->>O: POST /v1/traces (OTLP/HTTP JSON, 1 span)
+    O-->>S2: any HTTP status accepted (200 expected), no fault
+    S2-->>A: flow continues
+    B->>O: backend spans, parent = Apigee spanId (OTLP)
     end
 
-    rect rgb(254, 247, 224)
-    Note over A,O: 4 - PostClientFlow, executed after the client received the response
-    A->>S2: FlowCallout ld-shared-OTel-ExportSpan (phase 2 EXPORT)
-    Note over S2: SC-Export-OTel-Span-Ok (status below 500) or SC-Export-OTel-Span-Error (500 and above)
-    S2->>O: POST /v1/traces (OTLP/HTTP JSON, 1 span, timeout 2 s)
-    O-->>S2: any HTTP status accepted (200 expected), no fault
-    B->>O: backend spans, parent = Apigee spanId (OTLP)
+    rect rgb(230, 244, 234)
+    Note over C,A: 4 - Response to the client
+    A-->>C: Response
     end
 
     rect rgb(252, 232, 230)

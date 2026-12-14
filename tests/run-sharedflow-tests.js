@@ -37,7 +37,8 @@ function expandPayload(policy, vars) {
   const m = /<Payload[^>]*>([\s\S]*?)<\/Payload>/.exec(policyXml(policy));
   return m[1].replace(/@([\w.]+)#/g, (_, n) => (vars.has(n) && vars.get(n) !== null ? String(vars.get(n)) : ""));
 }
-/** simulate one transaction: request phase (prepare) then PostClientFlow (export). Returns {vars, exported:{policy,payload}|null} */
+/** simulate one transaction: request phase (prepare) then TargetEndpoint response flow (export). Returns {vars, exported:{policy,payload}|null} */
+const reqExport = [];
 function transaction(init, post) {
   const vars = new Map(Object.entries(Object.assign({
     "request.verb": "GET", "proxy.basepath": "/lds/v1/contents", "proxy.pathsuffix": "/items/42",
@@ -46,9 +47,11 @@ function transaction(init, post) {
     "client.received.start.timestamp": 1765714200123, "current.flow.name": "PreFlow",
     "propertyset.otel-config.service.namespace": "lds", "propertyset.otel-config.deployment.environment": "dev"
   }, init)));
-  for (const s of steps()) if (evalCond(s.cond, vars) && s.name === "JS-Prepare-OTel-Span") runPrepare(vars);
-  vars.set("current.flow.name", "PostClientFlow");
-  vars.set("client.sent.end.timestamp", 1765714200173);
+  for (const s of steps()) {
+    if (!evalCond(s.cond, vars)) continue;
+    if (s.name === "JS-Prepare-OTel-Span") runPrepare(vars); else { reqExport.push(s.name); }
+  }
+  vars.set("system.timestamp", 1765714200173);
   for (const [k, v] of Object.entries(Object.assign({ "response.status.code": 200 }, post || {}))) v === null ? vars.delete(k) : vars.set(k, v);
   let exported = null;
   for (const s of steps()) if (s.name.startsWith("SC-") && evalCond(s.cond, vars)) exported = { policy: s.name, payload: expandPayload(s.name, vars) };
@@ -112,7 +115,7 @@ r = transaction({ "request.header.traceparent": tp("01"), "flow.traceparent.sour
 s = span(r); sent.push(r.exported.payload);
 ok(attr(s, "enduser.app") === "my-app" && attr(s, "client.address") === "203.0.113.9" && !attr(s, "missing"), "extra attributes added, unresolved ones omitted");
 
-console.log("S9  status handling in PostClientFlow");
+console.log("S9  status handling in the target response flow");
 let base = { "request.header.traceparent": tp("01"), "flow.traceparent.source": "apigee-generated" };
 r = transaction(base, { "response.status.code": 404 });
 ok(r.exported.policy === "SC-Export-OTel-Span-Ok" && !span(r).status, "404 -> OK variant (server span, not an error)");
@@ -158,4 +161,10 @@ console.log("S13 payload accepted by a real OpenTelemetry Collector");
     ok(/-> http.response.status_code: Int\(503\)/.test(log) && /Status code\s+: Error/.test(log), "collector decoded ERROR span with int attribute");
     ok(/-> service.name: Str\(apigee\)/.test(log) && /-> deployment.environment: Str\(dev\)/.test(log), "resource attributes decoded");
   } finally { proc.kill(); }
+  console.log("S16 single call to the collector, target flow only");
+  ok(reqExport.length === 0, "no export policy selected in the request phase (response.status.code not set)");
+  { const v = new Map([["otel.span.prepared", "true"], ["otel.span.sampled", "true"], ["response.status.code", 200]]);
+    const sel = steps().filter(x => evalCond(x.cond, v)).map(x => x.name);
+    ok(sel.length === 1 && sel[0] === "SC-Export-OTel-Span-Ok", "response phase: exactly one ServiceCallout, JavaScript not re-run"); }
+  ok(!/PostClientFlow/.test(fs.readFileSync(path.join(SF, "sharedflows/default.xml"), "utf8").replace(/<!--[\s\S]*?-->/g, "")), "no PostClientFlow condition in the shared flow");
 })().then(() => { console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); });
