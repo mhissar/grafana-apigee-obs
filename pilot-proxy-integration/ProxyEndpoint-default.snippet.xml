@@ -1,0 +1,10 @@
+<!-- Excerpt of the pilot proxy ProxyEndpoint. Phase 2 (EXPORT) runs after the response was sent to the client,
+     also after a fault. Silent fail: nothing here can change the consumer's response. -->
+<ProxyEndpoint name="default">
+  <PostClientFlow name="PostClientFlow">
+    <Request/>
+    <Response>
+      <Step><Name>FC-OTel-ExportSpan</Name></Step>
+    </Response>
+  </PostClientFlow>
+</ProxyEndpoint>

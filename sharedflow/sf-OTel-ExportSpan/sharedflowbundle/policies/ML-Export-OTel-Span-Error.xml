@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Phase 2 (EXPORT), variant Error: status 500 and above, span status ERROR (code 2).
+  Executed ONLY in the proxy PostClientFlow, after the response was fully sent to the client.
+  MessageLogging is one of the three policy types allowed there (FlowCallout, MessageLogging, ServiceCallout).
+  SILENT FAIL: continueOnError="true"; the exchange with the consumer is already finished and nothing here
+  can change it. The span is written as ONE line of OTLP/JSON on a TLS syslog (TCP) connection and converted
+  to OTLP/HTTP by the syslog-to-OTLP relay (relay/). No JavaScript here: every dynamic value comes from
+  JS-Prepare-OTel-Span (already JSON-escaped, newline free). End time = client.sent.end.timestamp.
+  Host and Port cannot be variables in a MessageLogging policy: they are set per environment at deployment
+  (see deploy/deploy-otel-sharedflow.sh, SYSLOG_HOST / SYSLOG_PORT).
+-->
+<MessageLogging continueOnError="true" enabled="true" name="ML-Export-OTel-Span-Error">
+  <DisplayName>ML-Export-OTel-Span-Error</DisplayName>
+  <Syslog>
+    <Message contentType="application/json">{"resourceSpans":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"{otel.resource.service.name}"}},{"key":"service.namespace","value":{"stringValue":"{otel.resource.service.namespace}"}},{"key":"deployment.environment","value":{"stringValue":"{otel.resource.environment}"}},{"key":"apigee.organization","value":{"stringValue":"{otel.resource.apigee.org}"}}]},"scopeSpans":[{"scope":{"name":"sf-OTel-ExportSpan","version":"1.0.0"},"spans":[{"traceId":"{otel.trace.id}","spanId":"{otel.span.id}","parentSpanId":"{otel.span.parent.id}","name":"{otel.span.name}","kind":2,"startTimeUnixNano":"{otel.span.start.ns}","endTimeUnixNano":"{client.sent.end.timestamp}000000","status":{"code":2},"attributes":[{"key":"http.request.method","value":{"stringValue":"{otel.attr.method}"}},{"key":"http.route","value":{"stringValue":"{otel.attr.route}"}},{"key":"url.path","value":{"stringValue":"{otel.attr.path}"}},{"key":"http.response.status_code","value":{"intValue":"{response.status.code}"}},{"key":"apigee.proxy.name","value":{"stringValue":"{otel.attr.proxy}"}},{"key":"apigee.proxy.revision","value":{"stringValue":"{otel.attr.revision}"}},{"key":"apigee.messageid","value":{"stringValue":"{otel.attr.messageid}"}},{"key":"apigee.traceparent.source","value":{"stringValue":"{otel.attr.source}"}},{"key":"error.type","value":{"stringValue":"{response.status.code}"}}{otel.attr.extra}]}]}]}]}</Message>
+    <Host>otel-syslog.dev.example.internal</Host>
+    <Port>6514</Port>
+    <Protocol>TCP</Protocol>
+    <FormatMessage>false</FormatMessage>
+    <PayloadOnly>true</PayloadOnly>
+    <SSLInfo>
+      <Enabled>true</Enabled>
+    </SSLInfo>
+  </Syslog>
+  <logLevel>INFO</logLevel>
+</MessageLogging>

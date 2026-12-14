@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<SharedFlow name="default">
+  <!-- Phase 1 : PREPARE (TargetEndpoint PreFlow request, right after FC-W3C-TraceContext). Idempotent. -->
+  <Step>
+    <Name>JS-Prepare-OTel-Span</Name>
+    <Condition>(current.flow.name != "PostClientFlow") and (otel.span.prepared != "true")</Condition>
+  </Step>
+  <!-- Phase 2 : EXPORT (proxy PostClientFlow, MessageLogging, silent fail) -->
+  <Step>
+    <Name>ML-Export-OTel-Span-Ok</Name>
+    <Condition>(current.flow.name = "PostClientFlow") and (otel.span.sampled = "true") and (response.status.code LesserThan 500)</Condition>
+  </Step>
+  <Step>
+    <Name>ML-Export-OTel-Span-Error</Name>
+    <Condition>(current.flow.name = "PostClientFlow") and (otel.span.sampled = "true") and (response.status.code GreaterThanOrEquals 500)</Condition>
+  </Step>
+</SharedFlow>

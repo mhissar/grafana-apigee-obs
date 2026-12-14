@@ -1,0 +1,49 @@
+sequenceDiagram
+    autonumber
+    participant C as Client app
+    participant A as Apigee X pilot proxy
+    participant S1 as SF sf-W3C-TraceContext (existing)
+    participant S2 as SF sf-OTel-ExportSpan (new)
+    participant B as Backend (target)
+    participant R as Syslog-OTLP relay (new)
+    participant O as OTel Collector (platform team)
+    participant T as Grafana Tempo
+    participant G as Grafana
+
+    rect rgb(232, 240, 254)
+    Note over C,S2: 1 - Request, TargetEndpoint PreFlow: tracing first, then span preparation
+    C->>A: HTTPS request (traceparent optional)
+    A->>S1: FlowCallout sf-W3C-TraceContext
+    S1-->>A: request.header.traceparent / tracestate / baggage
+    A->>S2: FlowCallout sf-OTel-ExportSpan (phase 1 PREPARE)
+    Note over S2: JS-Prepare-OTel-Span validates traceparent, chooses spanId and parentSpanId, applies sampling and exclusions, pre-escapes attributes into otel.* variables (try/catch, continueOnError)
+    S2-->>A: otel.* variables (traceparent rewritten if client-propagated)
+    end
+
+    rect rgb(228, 247, 251)
+    Note over A,B: 2 - Backend call
+    A->>B: Request + traceparent 00-traceId-spanId-flags
+    B-->>A: Response
+    end
+
+    rect rgb(230, 244, 234)
+    Note over C,A: 3 - Response to the client
+    A-->>C: Response (no added latency)
+    end
+
+    rect rgb(254, 247, 224)
+    Note over A,O: 4 - PostClientFlow, executed after the client received the response
+    A->>S2: FlowCallout sf-OTel-ExportSpan (phase 2 EXPORT, silent fail)
+    Note over S2: ML-Export-OTel-Span-Ok (status below 500) or ML-Export-OTel-Span-Error (500 and above), MessageLogging with continueOnError
+    S2->>R: syslog line over TCP + TLS (one-line OTLP JSON span), no reply awaited
+    R->>O: POST /v1/traces (OTLP/HTTP JSON, batched)
+    O-->>R: 200 (failures are counted by the relay, never reported to Apigee)
+    B->>O: backend spans, parent = Apigee spanId (OTLP)
+    end
+
+    rect rgb(252, 232, 230)
+    Note over O,G: 5 - Batch, store and visualise
+    O->>T: batch OTLP export (8192 spans or 2 s)
+    G->>T: TraceQL / trace by ID
+    T-->>G: complete trace (Apigee root span + backend spans)
+    end

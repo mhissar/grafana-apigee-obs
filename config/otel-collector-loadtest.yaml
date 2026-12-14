@@ -1,0 +1,20 @@
+# Load-test config: same receiver/processors as the reference gateway, nop exporter (isolates collector ingest cost).
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+processors:
+  memory_limiter: { check_interval: 1s, limit_percentage: 80, spike_limit_percentage: 25 }
+  batch: { send_batch_size: 8192, send_batch_max_size: 16384, timeout: 2s }
+exporters:
+  nop: {}
+service:
+  telemetry:
+    logs: { level: warn }
+    metrics: { level: none }
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [nop]

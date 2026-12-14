@@ -1,0 +1,57 @@
+# Reference OpenTelemetry Collector (gateway tier) for Apigee OTLP/HTTP JSON spans -> Grafana Tempo
+# Validated structure with otelcol v0.120.1 (see tests/ and docs). Adapt endpoints / TLS to your platform.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        # tls:                      # TLS terminates here (or on the L7 load balancer in front)
+        #   cert_file: /etc/otel/tls/server.crt
+        #   key_file:  /etc/otel/tls/server.key
+        max_request_body_size: 1048576   # 1 MiB : an Apigee request carries ONE span (~1.3 KB)
+
+processors:
+  memory_limiter:                # FIRST in the chain: applies back-pressure (HTTP 503 + retry hints)
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  batch:                         # LAST: turns thousands of 1-span requests into few big Tempo pushes
+    send_batch_size: 8192
+    send_batch_max_size: 16384
+    timeout: 2s
+  # Optional: protect Tempo from low-value traffic (health checks bypass Apigee-side too)
+  # filter/drop-noise:
+  #   error_mode: ignore
+  #   traces:
+  #     span:
+  #       - 'attributes["url.path"] == "/healthz"'
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo-distributor.observability.svc:4317     # TO CONFIRM
+    tls:
+      insecure: false
+    sending_queue:
+      enabled: true
+      num_consumers: 10
+      queue_size: 5000
+    retry_on_failure:
+      enabled: true
+      initial_interval: 1s
+      max_interval: 30s
+      max_elapsed_time: 120s
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133      # liveness/readiness for the load balancer
+
+service:
+  extensions: [health_check]
+  telemetry:
+    metrics:
+      level: normal              # exposes otelcol_receiver_*, otelcol_processor_refused_spans, exporter queue metrics
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/tempo]
